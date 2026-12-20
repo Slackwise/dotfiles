@@ -197,8 +197,8 @@ if [[ "${USER:-${USERNAME:-}}" == "slackwise" ]]; then
     log "scripts repo already cloned."
   else
     if command_exists git; then
-      log "Cloning https://github.com/Slackwise/scripts into scripts/..."
-      git clone https://github.com/Slackwise/scripts "$scripts_dir"
+      log "Cloning git@github.com:Slackwise/scripts.git into scripts/..."
+      git clone git@github.com:Slackwise/scripts.git "$scripts_dir"
     else
       warn "git not found; cannot clone scripts repo."
     fi

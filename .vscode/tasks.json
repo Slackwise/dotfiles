@@ -40,11 +40,11 @@
 			]
 		},
 		{
-			"label": "Proton: Install Pass CLI",
+			"label": "1Password: Install CLI",
 			"type": "process",
-			"command": "bash",
+			"command": "nbb",
 			"args": [
-				"${workspaceFolder}${/}proton${/}install-proton-pass-cli.sh"
+				"${workspaceFolder}${/}1password${/}install-op-cli.cljs"
 			]
 		}
 	]
