@@ -32,16 +32,19 @@ launcher.
 Frosted glass chrome
 -------------------
 The CSS removes the opaque window background underneath the
-titlebar, gives headerbars/toolbars and sidebars a 55% opaque,
-theme-matched tint, and keeps main content surfaces opaque. It
+titlebar. In libadwaita split views, the sidebar and its toolbar
+are 55% opaque; the content pane and its toolbar are 75% opaque.
+Other headerbars use the 55% theme-matched tint.
+Preference cards and their input rows remain opaque. It
 handles libadwaita toolbar and sidebar containers, as used in
 Files and Settings, without stacking multiple tints. Menus use
 a 90% opaque tint for readability over application content.
 
 Inspired by Aura Glass's single-material layering, this keeps
 your current theme's light/dark palette. GTK client-side window
-controls use rectangular targets at least 46px wide and high, with neutral hover and
-red close-hover backgrounds, while retaining the theme's icons.
+controls use rectangular targets at least 46px wide and high,
+with neutral hover and red close-hover backgrounds, while
+retaining the theme's icons.
 GTK 3 keeps any spacing imposed by the application's titlebar.
 It does not install Aura Glass's theme stack, patches, helper
 extensions, fonts, icons, or services. The existing Blur my Shell
@@ -50,9 +53,14 @@ compatible with both GTK 3 and GTK 4.
 
 GTK CSS supplies transparency, not blur: Blur my Shell blurs the
 desktop behind those transparent surfaces. Do not lower window
-opacity, which would also fade text, icons, and document content.
+opacity, which would also fade text, icons, and controls.
 Use a textured wallpaper or place another window behind the
 titlebar to see the effect; a uniform background will look flat.
+The 75% page tint is a starting point, not a contrast
+guarantee: busy or unusually bright backgrounds, dimmed text, and
+accessibility settings can still reduce readability. Increase it
+toward 1.0 in `gtk.css` if needed. Apps with their own opaque
+document views or controls keep those surfaces opaque.
 
 Apps with their own opaque intermediate containers may need
 app-specific selectors. Server-side titlebars, non-GTK apps, and

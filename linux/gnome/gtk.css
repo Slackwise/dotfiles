@@ -5,6 +5,11 @@ window.background.csd > decoration {
   background-image: none;
 }
 
+/* Libadwaita's light window outline otherwise overlays the close-hover fill. */
+window.background.csd {
+  outline-color: transparent;
+}
+
 /* Match Blur my Shell's 5px application radius; leave tiled/maximized edges square. */
 window.background.csd:not(.solid-csd):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right),
 window.background.csd:not(.solid-csd):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) > decoration {
@@ -16,14 +21,22 @@ window.background.csd:not(.solid-csd):not(.maximized):not(.fullscreen):not(.tile
   border-top-right-radius: 5px;
 }
 
-/* Keep document/content surfaces opaque, rather than fading the whole window. */
+/* Use one lightly translucent ground beneath the content, not window opacity. */
 window.background.csd > box:not(.titlebar),
 window.background.csd > grid,
 window.background.csd > stack,
 window.background.csd > paned,
 window.background.csd > scrolledwindow,
 toolbarview > :not(.top-bar):not(.bottom-bar) {
-  background-color: @theme_base_color;
+  background-color: alpha(@theme_base_color, 0.75);
+  background-image: none;
+}
+
+/* Preference cards carry editable rows, so keep their surface fully opaque. */
+preferencesgroup list.boxed-list,
+preferencesgroup list.boxed-list-separate > row,
+preferencesgroup .card {
+  background-color: @theme_bg_color;
 }
 
 headerbar,
@@ -43,6 +56,16 @@ toolbarview > .bottom-bar headerbar,
   background-color: transparent;
   background-image: none;
   box-shadow: none;
+}
+
+/* Composite the chrome before clipping rounded corners to avoid light fringes. */
+headerbar,
+toolbarview > .top-bar {
+  opacity: 0.999999;
+}
+
+toolbarview > .top-bar headerbar {
+  opacity: 1;
 }
 
 /* Full-height, rectangular window controls; keep other header actions inset. */
@@ -134,6 +157,20 @@ placessidebar,
 .sidebar-pane listview {
   background-color: transparent;
   background-image: none;
+}
+
+/* Match each split-view toolbar to the ground of its own pane. */
+.content-pane toolbarview > .top-bar,
+.content-pane toolbarview > .top-bar:backdrop,
+.content-pane toolbarview > .bottom-bar,
+.content-pane toolbarview > .bottom-bar:backdrop {
+  background-color: alpha(@theme_base_color, 0.75);
+  background-image: none;
+}
+
+.content-pane .sidebar-pane toolbarview > .top-bar,
+.content-pane .sidebar-pane toolbarview > .bottom-bar {
+  background-color: transparent;
 }
 
 popover > contents,
