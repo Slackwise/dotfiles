@@ -1,0 +1,17 @@
+/* Translucent headerbar / titlebar */
+headerbar,
+.titlebar {
+  background-color: rgba(36, 36, 36, 0.70);
+}
+
+/* Optional: translucent sidebar (Files, Settings, etc.) */
+.navigation-sidebar,
+.sidebar {
+  background-color: rgba(28, 28, 28, 0.65);
+}
+
+/* Optional: slightly translucent popovers / menus */
+popover > contents,
+menu {
+  background-color: rgba(36, 36, 36, 0.80);
+}

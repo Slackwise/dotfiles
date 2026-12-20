@@ -1,0 +1,284 @@
+(ns install-theme
+  (:require [clojure.string :as str]
+            ["node:child_process" :as child-process]
+            ["node:fs" :as fs]
+            ["node:os" :as os]
+            ["node:path" :as path]))
+
+(def uuid "blur-my-shell@aunetx")
+(def schema "org.gnome.shell.extensions.blur-my-shell")
+(def css (.join path (.dirname path (.realpathSync fs *file*)) "gtk.css"))
+
+(defn log! [color label message]
+  (let [output (str "\u001b[" color "m[" label "]\u001b[0m " message)]
+    (if (#{"WARN" "ERROR"} label)
+      (js/console.error output)
+      (println output))))
+
+(defn info! [message] (log! 36 "INFO" message))
+(defn success! [message] (log! 32 "OK" message))
+(defn warn! [message] (log! 33 "WARN" message))
+(defn fail! [message] (throw (js/Error. message)))
+
+(defn check-result! [command args result]
+  (when (or (.-error result) (not= 0 (.-status result)))
+    (when (seq (.-stderr result))
+      (js/console.error (.-stderr result)))
+    (fail! (str "Command failed: " command " " (str/join " " args)
+                (if-let [error (.-error result)]
+                  (str " (" (.-message error) ")")
+                  (str " (status " (.-status result) ")")))))
+  result)
+
+(defn run! [command args]
+  (check-result! command args
+                 (.spawnSync child-process command (clj->js args) #js {:stdio "inherit"})))
+
+(defn capture-result [command args]
+  (.spawnSync child-process command (clj->js args) #js {:encoding "utf8"}))
+
+(defn capture! [command args]
+  (str/replace (.-stdout (check-result! command args (capture-result command args))) #"\n+$" ""))
+
+(defn stat [file]
+  (.lstatSync fs file #js {:throwIfNoEntry false}))
+
+(defn command-available? [command]
+  (boolean
+   (some (fn [directory]
+           (let [file (.join path (if (seq directory) directory ".") command)]
+             (when (stat file)
+               (try
+                 (.accessSync fs file (.-X_OK (.-constants fs)))
+                 (.isFile (.statSync fs file #js {:throwIfNoEntry false}))
+                 (catch :default error
+                   (if (#{"ENOENT" "EACCES"} (.-code error))
+                     false
+                     (throw error)))))))
+         (str/split (or (.-PATH (.-env js/process)) "") #":"))))
+
+(defn read-file [file] (.readFileSync fs file "utf8"))
+(defn read-json [file] (js->clj (js/JSON.parse (read-file file))))
+
+(defn set-setting! [settings-schema key value]
+  (when-not (= value (capture! "gsettings" ["get" settings-schema key]))
+    (run! "gsettings" ["set" settings-schema key value])
+    (when-not (= value (capture! "gsettings" ["get" settings-schema key]))
+      (fail! (str "Setting " settings-schema " " key
+                  " did not persist; check your session and dconf permissions.")))))
+
+(def escapes
+  {"\\" "\\" "'" "'" "\"" "\"" "a" "\u0007" "b" "\b"
+   "f" "\f" "n" "\n" "r" "\r" "t" "\t" "v" "\u000b"})
+
+(defn unescape-string [raw]
+  (str/replace raw #"\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[\s\S])"
+               (fn [[_ escape]]
+                 (cond
+                   (contains? escapes escape) (get escapes escape)
+                   (re-matches #"[uU][0-9a-fA-F]+" escape)
+                   (js/String.fromCodePoint (js/parseInt (subs escape 1) 16))
+                   :else (fail! "Unsupported escape in enabled-extensions.")))))
+
+;; GSettings prints GVariant arrays, not JSON; never evaluate their contents.
+(defn parse-extensions [text]
+  (let [prefix (re-find #"^\s*(?:@as\s+)?\[\s*" text)]
+    (when-not prefix (fail! "Unexpected enabled-extensions value."))
+    (loop [remaining (subs text (count prefix)) extensions [] allow-empty? true]
+      (if (and allow-empty? (re-matches #"\]\s*" remaining))
+        extensions
+        (let [[whole raw] (or (re-find #"^'((?:[^'\\]|\\.)*)'\s*" remaining)
+                              (re-find #"^\"((?:[^\"\\]|\\.)*)\"\s*" remaining))]
+          (when-not whole (fail! "Unexpected string in enabled-extensions."))
+          (let [tail (subs remaining (count whole))
+                parsed (conj extensions (unescape-string raw))]
+            (if (re-matches #"\]\s*" tail)
+              parsed
+              (let [separator (re-find #"^,\s*" tail)]
+                (when-not separator (fail! "Unexpected separator in enabled-extensions."))
+                (recur (subs tail (count separator)) parsed false)))))))))
+
+(defn format-extensions [extensions]
+  (js/JSON.stringify (clj->js extensions)))
+
+(defn install-packages! [distribution]
+  (let [ubuntu? (= distribution "ubuntu")
+        manager-package (if ubuntu? "gnome-shell-extension-manager" "extension-manager")
+        glib-package (if ubuntu? "libglib2.0-bin" "glib2")
+        manager-installed? (or (command-available? "extension-manager")
+                               (and (command-available? "flatpak")
+                                    (some #{"com.mattjakeman.ExtensionManager"}
+                                          (str/split-lines
+                                           (capture! "flatpak" ["list" "--app" "--columns=application"])))))
+        tools [["curl" "curl"] ["unzip" "unzip"]
+               ["gnome-shell" "gnome-shell"] ["gnome-extensions" "gnome-shell"]
+               ["gsettings" glib-package] ["glib-compile-schemas" glib-package]]
+        packages (vec (distinct
+                       (concat (when-not manager-installed? [manager-package])
+                               (keep (fn [[tool package]]
+                                       (when-not (command-available? tool) package))
+                                     tools))))]
+    (if manager-installed?
+      (success! "Extension Manager is already installed.")
+      (info! (str "Extension Manager is missing; scheduling " manager-package " for installation.")))
+    (when (seq packages)
+      (info! (str "Installing required packages: " (str/join " " packages)
+                  " (sudo may request authentication)."))
+      (if ubuntu?
+        (do
+          (run! "sudo" ["-A" "apt-get" "update"])
+          (run! "sudo" (into ["-A" "apt-get" "install" "-y"] packages)))
+        (run! "sudo" (into ["-A" "pacman" "-S" "--needed" "--noconfirm"] packages)))
+      (success! "Required packages installed."))))
+
+(defn download-extension! [shell-version data-home]
+  (info! (str "Fetching Blur my Shell for GNOME " shell-version " from extensions.gnome.org."))
+  (let [temp (.mkdtempSync fs (.join path (.tmpdir os) "blur-my-shell-"))
+        metadata-file (.join path temp "info.json")
+        archive (.join path temp "blur-my-shell.zip")
+        curl ["--fail" "--silent" "--show-error" "--location"
+              "--proto" "=https" "--proto-redir" "=https"]]
+    (try
+      (run! "curl" (into curl ["--get" "--data-urlencode" (str "uuid=" uuid)
+                               "--data-urlencode" (str "shell_version=" shell-version)
+                               "https://extensions.gnome.org/extension-info/" "-o" metadata-file]))
+      (let [metadata (read-json metadata-file)
+            version-tag (get-in metadata ["shell_version_map" shell-version "pk"])]
+        (when-not (= uuid (get metadata "uuid"))
+          (fail! "Unexpected extension UUID in the server response."))
+        (when-not (and (js/Number.isSafeInteger version-tag) (pos? version-tag))
+          (fail! (str "No compatible Blur my Shell release found for GNOME " shell-version ".")))
+        (run! "curl" (into curl [(str "https://extensions.gnome.org/download-extension/"
+                                     uuid ".shell-extension.zip?version_tag=" version-tag)
+                                "-o" archive])))
+      (run! "gnome-extensions" ["install" "--force" archive])
+      (success! "Blur my Shell installed.")
+      (.join path data-home "gnome-shell" "extensions" uuid)
+      (finally
+        (.rmSync fs temp #js {:recursive true :force true})))))
+
+(defn install-extension! [home]
+  (let [version-output (capture! "gnome-shell" ["--version"])
+        [_ major minor] (re-find #"([0-9]+)\.([0-9]+)" version-output)]
+    (when-not major
+      (fail! (str "Cannot determine GNOME Shell version from: " version-output)))
+    (let [shell-version (if (>= (js/parseInt major 10) 40) major (str major "." minor))
+          data-home (or (not-empty (.-XDG_DATA_HOME (.-env js/process))) (.join path home ".local" "share"))
+          data-dirs (str/split (or (not-empty (.-XDG_DATA_DIRS (.-env js/process)))
+                                  "/usr/local/share:/usr/share") #":")
+          installed (some (fn [base]
+                            (let [directory (.join path base "gnome-shell" "extensions" uuid)]
+                              (when (.existsSync fs (.join path directory "metadata.json"))
+                                directory)))
+                          (cons data-home data-dirs))
+          compatible? (when installed
+                        (let [metadata (read-json (.join path installed "metadata.json"))
+                              versions (get metadata "shell-version")]
+                          (when-not (and (map? metadata) (vector? versions) (every? string? versions))
+                            (fail! "Invalid installed extension metadata."))
+                          (and (= uuid (get metadata "uuid")) (some #{shell-version} versions))))]
+      (if compatible?
+        (do (success! (str "Blur my Shell is already installed for GNOME " shell-version ".")) installed)
+        (do
+          (when installed
+            (warn! (str "Installed Blur my Shell does not match GNOME " shell-version
+                        "; fetching a compatible release.")))
+          (download-extension! shell-version data-home))))))
+
+(defn configure-blur! [extension-dir]
+  (info! "Loading Blur my Shell's settings schema.")
+  (let [schema-dir (.join path extension-dir "schemas")]
+    (when-not (.existsSync fs schema-dir)
+      (fail! (str "Extension schemas are missing from " extension-dir ".")))
+    (when-not (.existsSync fs (.join path schema-dir "gschemas.compiled"))
+      (run! "glib-compile-schemas" [schema-dir]))
+    (aset (.-env js/process) "GSETTINGS_SCHEMA_DIR" schema-dir))
+  (doseq [[child key] [["applications" "blur"] ["applications" "enable-all"]
+                      ["applications" "opacity"] ["applications" "blur-menus"]
+                      ["panel" "blur"] ["popup" "blur"]]]
+    (let [result (capture-result "gsettings" ["get" (str schema "." child) key])]
+      (when (or (.-error result) (not= 0 (.-status result)))
+        (when (seq (.-stderr result)) (js/console.error (.-stderr result)))
+        (fail! (str "This Blur my Shell release lacks " child ":" key
+                    ". Upgrade GNOME/Blur my Shell to support all requested effects.")))))
+  (info! "Enabling Applications blur for all applications (existing exclusions are preserved).")
+  (set-setting! (str schema ".applications") "blur" "true")
+  (set-setting! (str schema ".applications") "enable-all" "true")
+  (info! "Setting window opacity to 255: content stays opaque; CSS-transparent surfaces reveal blur.")
+  (set-setting! (str schema ".applications") "opacity" "255")
+  (info! "Enabling Panel, Shell popups/menus, and GTK application-menu blur.")
+  (set-setting! (str schema ".panel") "blur" "true")
+  (set-setting! (str schema ".popup") "blur" "true")
+  (set-setting! (str schema ".applications") "blur-menus" "true")
+  (success! "Blur settings saved."))
+
+(defn link-css! [home]
+  (info! (str "Linking GTK 3 and GTK 4 CSS to " css "."))
+  (doseq [version [3 4]]
+    (let [directory (.join path home ".config" (str "gtk-" version ".0"))
+          target (.join path directory "gtk.css")
+          existing (stat target)]
+      (.mkdirSync fs directory #js {:recursive true})
+      (if (and existing (.isSymbolicLink existing) (= css (.readlinkSync fs target)))
+        (success! (str "GTK " version " CSS is already linked."))
+        (do
+          (when existing
+            (when (.isDirectory existing)
+              (fail! (str target " is a directory; refusing to replace it.")))
+            (let [backup (loop [suffix nil]
+                           (let [candidate (str target ".backup" (when suffix (str "." suffix)))]
+                             (if (stat candidate) (recur (if suffix (inc suffix) 1)) candidate)))]
+              (.renameSync fs target backup)
+              (warn! (str "Preserved existing GTK " version " CSS as " backup "."))))
+          (.symlinkSync fs css target)
+          (success! (str "Linked " target ".")))))))
+
+(defn enable-extension! []
+  (info! "Enabling Blur my Shell.")
+  (let [enabled (parse-extensions (capture! "gsettings" ["get" "org.gnome.shell" "enabled-extensions"]))
+        expected (if (some #{uuid} enabled) enabled (conj enabled uuid))]
+    (when-not (= enabled expected)
+      (run! "gsettings" ["set" "org.gnome.shell" "enabled-extensions" (format-extensions expected)]))
+    (when-not (= expected (parse-extensions (capture! "gsettings" ["get" "org.gnome.shell" "enabled-extensions"])))
+      (fail! "Enabled extensions did not persist; check your session and dconf permissions.")))
+  (when (= "true" (capture! "gsettings" ["get" "org.gnome.shell" "disable-user-extensions"]))
+    (warn! "Re-enabling user extensions globally so Blur my Shell can run.")
+    (set-setting! "org.gnome.shell" "disable-user-extensions" "false"))
+  (if (some #{uuid} (str/split-lines (capture! "gnome-extensions" ["list"])))
+    (do
+      (run! "gnome-extensions" ["enable" uuid])
+      (success! "Blur my Shell enabled in the current session."))
+    (warn! "GNOME has not loaded the new extension yet. Log out and back in to activate it.")))
+
+(defn -main [& args]
+  (cond
+    (= args ["--help"]) (println "Usage: nbb linux/gnome/install-theme.cljs\nRun from a GNOME terminal on Ubuntu or CachyOS, without sudo.")
+    (seq args) (fail! "Unexpected arguments. Use --help for usage.")
+    :else
+    (do
+      (when-not (= "linux" (.-platform js/process))
+        (fail! "Supported operating systems: Ubuntu and CachyOS Linux."))
+      (when (zero? (.getuid js/process))
+        (fail! "Run as your desktop user, not root; package installation uses sudo."))
+      (when-not (.existsSync fs css) (fail! (str "Missing " css ".")))
+      (when-not (not-empty (.-DBUS_SESSION_BUS_ADDRESS (.-env js/process)))
+        (fail! "Run from a terminal in your GNOME desktop session (no session D-Bus address found)."))
+      (let [home (not-empty (.-HOME (.-env js/process)))
+            [_ distribution] (some #(re-find #"^ID=[\"']?([a-z0-9_-]+)[\"']?$" %)
+                                   (str/split-lines (read-file "/etc/os-release")))]
+        (when-not home (fail! "HOME is not set."))
+        (when-not (#{"ubuntu" "cachyos"} distribution)
+          (fail! "Supported distributions: Ubuntu and CachyOS."))
+        (info! "Checking the distribution and required tools.")
+        (install-packages! distribution)
+        (configure-blur! (install-extension! home))
+        (link-css! home)
+        (enable-extension!)
+        (success! "Theme configuration saved. Restart GTK applications to load the CSS.")
+        (warn! "Opaque theme surfaces and some libadwaita/Flatpak apps may ignore these CSS overrides.")))))
+
+(try
+  (apply -main *command-line-args*)
+  (catch :default error
+    (log! 31 "ERROR" (.-message error))
+    (set! (.-exitCode js/process) 1)))
