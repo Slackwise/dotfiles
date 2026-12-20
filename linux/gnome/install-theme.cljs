@@ -195,6 +195,8 @@
     (aset (.-env js/process) "GSETTINGS_SCHEMA_DIR" schema-dir))
   (doseq [[child key] [["applications" "blur"] ["applications" "enable-all"]
                       ["applications" "opacity"] ["applications" "dynamic-opacity"]
+                      ["applications" "corner-radius"] ["applications" "corner-when-maximized"]
+                      ["applications" "rounded-corners"]
                       ["applications" "blur-menus"]
                       ["panel" "blur"] ["popup" "blur"]]]
     (let [result (capture-result "gsettings" ["get" (str schema "." child) key])]
@@ -209,6 +211,10 @@
   (set-setting! (str schema ".applications") "opacity" "255")
   (info! "Disabling dynamic opacity so the focused application's glass stays blurred.")
   (set-setting! (str schema ".applications") "dynamic-opacity" "false")
+  (info! "Matching the blur's application corner radius to the GTK window radius (5px).")
+  (set-setting! (str schema ".applications") "corner-radius" "5")
+  (set-setting! (str schema ".applications") "rounded-corners" "0")
+  (set-setting! (str schema ".applications") "corner-when-maximized" "false")
   (info! "Enabling Panel, Shell popups/menus, and GTK application-menu blur.")
   (set-setting! (str schema ".panel") "blur" "true")
   (set-setting! (str schema ".popup") "blur" "true")

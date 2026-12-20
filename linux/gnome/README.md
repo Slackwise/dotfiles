@@ -6,7 +6,10 @@ Extension Manager if missing and a compatible Blur my Shell
 release, then enables application, panel, and popup/menu blur
 with window opacity kept at 255. Existing application exclusions
 are preserved. Dynamic opacity is disabled so blur remains active
-while an application is focused.
+while an application is focused. GTK window corners and the
+application blur use a 5px radius; maximized and tiled windows
+keep their square GTK edges. Blur my Shell also squares maximized
+windows; its handling of tiled windows can differ by version.
 
 The installer uses nbb and Node.js built-in modules only; no
 Perl, Python, or shell interpreter is required. Node.js and nbb
@@ -36,7 +39,10 @@ Files and Settings, without stacking multiple tints. Menus use
 a 90% opaque tint for readability over application content.
 
 Inspired by Aura Glass's single-material layering, this keeps
-your current theme's light/dark palette and window controls.
+your current theme's light/dark palette. GTK client-side window
+controls use rectangular targets at least 46px wide and high, with neutral hover and
+red close-hover backgrounds, while retaining the theme's icons.
+GTK 3 keeps any spacing imposed by the application's titlebar.
 It does not install Aura Glass's theme stack, patches, helper
 extensions, fonts, icons, or services. The existing Blur my Shell
 extension supplies the compositor effect; the shared CSS remains

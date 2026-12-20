@@ -5,6 +5,17 @@ window.background.csd > decoration {
   background-image: none;
 }
 
+/* Match Blur my Shell's 5px application radius; leave tiled/maximized edges square. */
+window.background.csd:not(.solid-csd):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right),
+window.background.csd:not(.solid-csd):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) > decoration {
+  border-radius: 5px;
+}
+
+window.background.csd:not(.solid-csd):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) > .titlebar {
+  border-top-left-radius: 5px;
+  border-top-right-radius: 5px;
+}
+
 /* Keep document/content surfaces opaque, rather than fading the whole window. */
 window.background.csd > box:not(.titlebar),
 window.background.csd > grid,
@@ -32,6 +43,73 @@ toolbarview > .bottom-bar headerbar,
   background-color: transparent;
   background-image: none;
   box-shadow: none;
+}
+
+/* Full-height, rectangular window controls; keep other header actions inset. */
+headerbar {
+  padding: 0;
+}
+
+headerbar > windowhandle > box {
+  padding: 0;
+}
+
+headerbar > windowhandle > box > widget > box.start > :not(windowcontrols),
+headerbar > windowhandle > box > widget > box.end > :not(windowcontrols),
+headerbar > button:not(.titlebutton) {
+  margin: 6px;
+}
+
+headerbar windowcontrols > button,
+headerbar button.titlebutton {
+  min-width: 49px;
+  min-height: 46px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+/* Offset libadwaita's 3px spacing without shrinking the clickable rectangles. */
+headerbar windowcontrols > button {
+  margin-right: -3px;
+}
+
+headerbar windowcontrols > button > image,
+headerbar button.titlebutton > image {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+headerbar windowcontrols > button:hover,
+headerbar button.titlebutton:hover {
+  background-color: alpha(@theme_fg_color, 0.14);
+  background-image: none;
+  box-shadow: none;
+}
+
+headerbar windowcontrols > button:active,
+headerbar button.titlebutton:active {
+  background-color: alpha(@theme_fg_color, 0.22);
+  background-image: none;
+}
+
+headerbar windowcontrols > button.close:hover,
+headerbar button.titlebutton.close:hover {
+  background-color: #c42b1c;
+  background-image: none;
+  color: white;
+}
+
+headerbar windowcontrols > button.close:active,
+headerbar button.titlebutton.close:active {
+  background-color: #a4261a;
+  color: white;
 }
 
 .sidebar-pane,
