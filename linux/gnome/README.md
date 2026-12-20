@@ -5,7 +5,8 @@ desktop terminal on Ubuntu or CachyOS (not with sudo). It installs
 Extension Manager if missing and a compatible Blur my Shell
 release, then enables application, panel, and popup/menu blur
 with window opacity kept at 255. Existing application exclusions
-are preserved.
+are preserved. Dynamic opacity is disabled so blur remains active
+while an application is focused.
 
 The installer uses nbb and Node.js built-in modules only; no
 Perl, Python, or shell interpreter is required. Node.js and nbb
@@ -19,5 +20,36 @@ and compatible extensions. Older GNOME/extension releases without
 popup blur are rejected with an explanation.
 
 Log out and back in if GNOME has not loaded the new extension,
-and restart GTK apps to reload CSS. Some opaque themes,
-libadwaita apps, and sandboxed apps may not honor the overrides.
+and fully quit/reopen GTK apps to reload CSS. Already-open windows
+do not reload this file automatically, and opening a new window
+in the same process is not enough. For Files, finish any file
+operations, run `nautilus --quit`, then reopen Files from the app
+launcher.
+
+Frosted glass chrome
+-------------------
+The CSS removes the opaque window background underneath the
+titlebar, gives headerbars/toolbars and sidebars a 55% opaque,
+theme-matched tint, and keeps main content surfaces opaque. It
+handles libadwaita toolbar and sidebar containers, as used in
+Files and Settings, without stacking multiple tints. Menus use
+a 90% opaque tint for readability over application content.
+
+Inspired by Aura Glass's single-material layering, this keeps
+your current theme's light/dark palette and window controls.
+It does not install Aura Glass's theme stack, patches, helper
+extensions, fonts, icons, or services. The existing Blur my Shell
+extension supplies the compositor effect; the shared CSS remains
+compatible with both GTK 3 and GTK 4.
+
+GTK CSS supplies transparency, not blur: Blur my Shell blurs the
+desktop behind those transparent surfaces. Do not lower window
+opacity, which would also fade text, icons, and document content.
+Use a textured wallpaper or place another window behind the
+titlebar to see the effect; a uniform background will look flat.
+
+Apps with their own opaque intermediate containers may need
+app-specific selectors. Server-side titlebars, non-GTK apps, and
+sandboxed apps that cannot access the CSS are not covered. This
+is a user stylesheet override, not an official libadwaita theme.
+Frames without an alpha channel are kept opaque to avoid artifacts.

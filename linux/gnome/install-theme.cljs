@@ -194,7 +194,8 @@
       (run! "glib-compile-schemas" [schema-dir]))
     (aset (.-env js/process) "GSETTINGS_SCHEMA_DIR" schema-dir))
   (doseq [[child key] [["applications" "blur"] ["applications" "enable-all"]
-                      ["applications" "opacity"] ["applications" "blur-menus"]
+                      ["applications" "opacity"] ["applications" "dynamic-opacity"]
+                      ["applications" "blur-menus"]
                       ["panel" "blur"] ["popup" "blur"]]]
     (let [result (capture-result "gsettings" ["get" (str schema "." child) key])]
       (when (or (.-error result) (not= 0 (.-status result)))
@@ -206,6 +207,8 @@
   (set-setting! (str schema ".applications") "enable-all" "true")
   (info! "Setting window opacity to 255: content stays opaque; CSS-transparent surfaces reveal blur.")
   (set-setting! (str schema ".applications") "opacity" "255")
+  (info! "Disabling dynamic opacity so the focused application's glass stays blurred.")
+  (set-setting! (str schema ".applications") "dynamic-opacity" "false")
   (info! "Enabling Panel, Shell popups/menus, and GTK application-menu blur.")
   (set-setting! (str schema ".panel") "blur" "true")
   (set-setting! (str schema ".popup") "blur" "true")
@@ -274,8 +277,8 @@
         (configure-blur! (install-extension! home))
         (link-css! home)
         (enable-extension!)
-        (success! "Theme configuration saved. Restart GTK applications to load the CSS.")
-        (warn! "Opaque theme surfaces and some libadwaita/Flatpak apps may ignore these CSS overrides.")))))
+        (success! "Theme configuration saved. Fully quit/reopen GTK applications to load the CSS.")
+        (warn! "Opening another window in an existing app process does not reload CSS. Some custom/sandboxed apps need app-specific overrides.")))))
 
 (try
   (apply -main *command-line-args*)
