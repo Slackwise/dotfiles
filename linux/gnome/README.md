@@ -46,7 +46,7 @@ If a preset was deleted, restore it from a backup before rerunning;
 existing custom pipelines are not overwritten.
 
 Dash to Panel's Style page and its option dialogs are restored to
-the saved settings, including 0% panel background opacity with
+the saved settings, including 35% panel background opacity with
 dynamic opacity enabled for all windows at a 100% target, and 20%
 focused-window highlight opacity.
 Other preference pages, including

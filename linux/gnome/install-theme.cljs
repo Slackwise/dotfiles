@@ -80,7 +80,7 @@
    ["trans-use-custom-bg" "false"]
    ["trans-bg-color" "'#000'"]
    ["trans-use-custom-opacity" "true"]
-   ["trans-panel-opacity" "0.0"]
+   ["trans-panel-opacity" "0.35000000000000003"]
    ["trans-use-dynamic-opacity" "true"]
    ["trans-dynamic-behavior" "'ALL_WINDOWS'"]
    ["trans-dynamic-distance" "20"]
