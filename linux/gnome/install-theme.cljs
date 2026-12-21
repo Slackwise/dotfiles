@@ -101,6 +101,17 @@
 (defn format-extensions [extensions]
   (js/JSON.stringify (clj->js extensions)))
 
+(defn has-liquid-glass? [pipelines]
+  (let [tokens (re-seq #"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|[{}]"
+                       (str/replace pipelines #"^@a\{sa\{sv\}\}\s*" ""))]
+    (loop [remaining tokens depth 0]
+      (when-let [token (first remaining)]
+        (cond
+          (= token "{") (recur (next remaining) (inc depth))
+          (= token "}") (recur (next remaining) (dec depth))
+          (and (= depth 1) (#{"'pipeline_liquid_glass'" "\"pipeline_liquid_glass\""} token)) true
+          :else (recur (next remaining) depth))))))
+
 (defn install-packages! [distribution]
   (let [ubuntu? (= distribution "ubuntu")
         manager-package (if ubuntu? "gnome-shell-extension-manager" "extension-manager")
@@ -198,12 +209,26 @@
                       ["applications" "corner-radius"] ["applications" "corner-when-maximized"]
                       ["applications" "rounded-corners"]
                       ["applications" "blur-menus"]
-                      ["panel" "blur"] ["popup" "blur"]]]
+                      ["panel" "blur"] ["popup" "blur"]
+                      ["applications" "pipeline"] ["applications" "pipeline-light"] ["applications" "pipeline-dark"]
+                      ["panel" "pipeline"] ["panel" "pipeline-light"] ["panel" "pipeline-dark"]
+                      ["popup" "pipeline"] ["popup" "pipeline-light"] ["popup" "pipeline-dark"]]]
     (let [result (capture-result "gsettings" ["get" (str schema "." child) key])]
       (when (or (.-error result) (not= 0 (.-status result)))
         (when (seq (.-stderr result)) (js/console.error (.-stderr result)))
         (fail! (str "This Blur my Shell release lacks " child ":" key
                     ". Upgrade GNOME/Blur my Shell to support all requested effects.")))))
+  (let [result (capture-result "gsettings" ["get" schema "pipelines"])]
+    (when (or (.-error result) (not= 0 (.-status result)))
+      (when (seq (.-stderr result)) (js/console.error (.-stderr result)))
+      (fail! "This Blur my Shell release does not support pipelines; upgrade it to use Liquid Glass."))
+    (when-not (has-liquid-glass? (.-stdout result))
+      (fail! (str "The Liquid Glass pipeline is unavailable. Upgrade Blur my Shell or restore "
+                  "the Liquid Glass preset from a backup, then rerun this script."))))
+  (info! "Selecting Liquid Glass for applications, panel, and popups in light and dark modes.")
+  (doseq [component ["applications" "panel" "popup"]
+          key ["pipeline" "pipeline-light" "pipeline-dark"]]
+    (set-setting! (str schema "." component) key "'pipeline_liquid_glass'"))
   (info! "Enabling Applications blur for all applications (existing exclusions are preserved).")
   (set-setting! (str schema ".applications") "blur" "true")
   (set-setting! (str schema ".applications") "enable-all" "true")

@@ -4,7 +4,8 @@ From this directory, run `nbb install-theme.cljs` in a GNOME
 desktop terminal on Ubuntu or CachyOS (not with sudo). It installs
 Extension Manager if missing and a compatible Blur my Shell
 release, then enables application, panel, and popup/menu blur
-with window opacity kept at 255. Existing application exclusions
+with the existing Liquid Glass pipeline in both light and dark modes.
+Window opacity stays at 255. Existing application exclusions
 are preserved. Dynamic opacity is disabled so blur remains active
 while an application is focused. GTK window corners and the
 application blur use a 5px radius; maximized and tiled windows
@@ -20,7 +21,10 @@ The script links [gtk.css](gtk.css) into both
 backing up replaced files/links without overwriting older backups.
 Rerunning preserves correct links and skips installed packages
 and compatible extensions. Older GNOME/extension releases without
-popup blur are rejected with an explanation.
+popup blur or the Liquid Glass pipeline are rejected with an
+explanation. If the preset was deleted, restore it in Blur my Shell
+from a backup before rerunning; existing custom pipelines are not
+overwritten.
 
 Log out and back in if GNOME has not loaded the new extension,
 and fully quit/reopen GTK apps to reload CSS. Already-open windows
