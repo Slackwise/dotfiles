@@ -49,6 +49,11 @@ toolbarview > .bottom-bar {
   box-shadow: inset 0 1px alpha(@theme_base_color, 0.18);
 }
 
+/* Match single-pane toolbar titlebars to the content ground. */
+toolbarview > .top-bar {
+  background-color: alpha(@theme_base_color, 0.75);
+}
+
 /* Libadwaita paints the toolbar container; avoid stacking two glass tints. */
 toolbarview > .top-bar headerbar,
 toolbarview > .bottom-bar headerbar,

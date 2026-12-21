@@ -38,7 +38,8 @@ Frosted glass chrome
 The CSS removes the opaque window background underneath the
 titlebar. In libadwaita split views, the sidebar and its toolbar
 are 55% opaque; the content pane and its toolbar are 75% opaque.
-Other headerbars use the 55% theme-matched tint.
+Single-pane libadwaita toolbars also use the 75% content tint;
+other headerbars use the 55% theme-matched tint.
 Preference cards and their input rows remain opaque. It
 handles libadwaita toolbar and sidebar containers, as used in
 Files and Settings, without stacking multiple tints. Menus use
