@@ -71,7 +71,7 @@
    ["dot-color-unfocused-4" "'#5294e2'"]
    ["focus-highlight" "true"]
    ["focus-highlight-color" "'#EEEEEE'"]
-   ["focus-highlight-opacity" "25"]
+   ["focus-highlight-opacity" "20"]
    ["focus-highlight-dominant" "false"]
    ["panel-side-margins" "0"]
    ["panel-top-bottom-margins" "0"]
@@ -80,7 +80,7 @@
    ["trans-use-custom-bg" "false"]
    ["trans-bg-color" "'#000'"]
    ["trans-use-custom-opacity" "true"]
-   ["trans-panel-opacity" "0.40000000000000002"]
+   ["trans-panel-opacity" "0.0"]
    ["trans-use-dynamic-opacity" "true"]
    ["trans-dynamic-behavior" "'MAXIMIZED_WINDOWS'"]
    ["trans-dynamic-distance" "20"]
@@ -422,7 +422,15 @@
                       ["applications" "corner-radius"] ["applications" "corner-when-maximized"]
                       ["applications" "rounded-corners"]
                       ["applications" "blur-menus"]
-                      ["panel" "blur"] ["popup" "blur"]
+                      ["applications" "unblur-when-fullscreen"]
+                      ["appfolder" "override-background"] ["appfolder" "style-dialogs"]
+                      ["overview" "override-overview-component-style"] ["overview" "style-components"]
+                      ["dash-to-dock" "blur"] ["dash-to-dock" "override-background"]
+                      ["dash-to-dock" "static-blur"] ["dash-to-dock" "style-dash-to-dock"]
+                      ["dash-to-dock" "pipeline"] ["dash-to-dock" "pipeline-light"]
+                      ["dash-to-dock" "pipeline-dark"] ["dash-to-dock" "pipeline-auto-mode"]
+                      ["panel" "blur"] ["panel" "contrast-panel"] ["panel" "pipeline-auto-mode"]
+                      ["popup" "blur"] ["popup" "style-popup"]
                       ["applications" "pipeline"] ["applications" "pipeline-light"] ["applications" "pipeline-dark"]
                       ["applications" "pipeline-auto-mode"]
                       ["panel" "pipeline"] ["panel" "pipeline-light"] ["panel" "pipeline-dark"]
@@ -455,6 +463,7 @@
   (info! "Selecting Liquid Glass for the panel in light and dark modes.")
   (doseq [key ["pipeline" "pipeline-light" "pipeline-dark"]]
     (set-setting! (str schema ".panel") key "'pipeline_liquid_glass'"))
+  (set-setting! (str schema ".panel") "pipeline-auto-mode" "true")
   (info! "Selecting Dock for popups in light/dark mode and Backdrop behind dialogs.")
   (doseq [[key value] [["pipeline" "'pipeline_dock'"]
                        ["pipeline-light" "'pipeline_dock_light'"]
@@ -469,14 +478,34 @@
   (set-setting! (str schema ".applications") "opacity" "255")
   (info! "Disabling dynamic opacity so the focused application's glass stays blurred.")
   (set-setting! (str schema ".applications") "dynamic-opacity" "false")
+  (info! "Disabling application blur in fullscreen.")
+  (set-setting! (str schema ".applications") "unblur-when-fullscreen" "true")
   (info! "Matching the blur's application corner radius to the GTK window radius (5px).")
   (set-setting! (str schema ".applications") "corner-radius" "5")
   (set-setting! (str schema ".applications") "rounded-corners" "0")
   (set-setting! (str schema ".applications") "corner-when-maximized" "false")
-  (info! "Enabling Panel, Shell popups/menus, and GTK application-menu blur.")
-  (set-setting! (str schema ".panel") "blur" "true")
+  (info! "Disabling panel blur and panel contrast; keeping popup and GTK menu blur enabled.")
+  (set-setting! (str schema ".panel") "blur" "false")
+  (set-setting! (str schema ".panel") "contrast-panel" "false")
   (set-setting! (str schema ".popup") "blur" "true")
+  (set-setting! (str schema ".popup") "style-popup" "2")
   (set-setting! (str schema ".applications") "blur-menus" "true")
+  (info! "Applying the saved overview and application-folder styles.")
+  (doseq [[child key value] [["appfolder" "override-background" "true"]
+                             ["appfolder" "style-dialogs" "0"]
+                             ["overview" "override-overview-component-style" "true"]
+                             ["overview" "style-components" "3"]]]
+    (set-setting! (str schema "." child) key value))
+  (info! "Applying the saved Dash to Dock blur and style settings.")
+  (doseq [[key value] [["blur" "false"]
+                       ["override-background" "true"]
+                       ["static-blur" "true"]
+                       ["style-dash-to-dock" "2"]
+                       ["pipeline" "'pipeline_dock'"]
+                       ["pipeline-dark" "'pipeline_dock'"]
+                       ["pipeline-light" "'pipeline_dock_light'"]
+                       ["pipeline-auto-mode" "true"]]]
+    (set-setting! (str schema ".dash-to-dock") key value))
   (success! "Blur settings saved."))
 
 (defn configure-dash! [extension-dir]

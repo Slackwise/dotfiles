@@ -3,11 +3,12 @@ GNOME transparency
 From this directory, run `nbb install-theme.cljs` in a GNOME
 desktop terminal on Ubuntu or CachyOS (not with sudo). It installs
 Extension Manager if missing and compatible Blur my Shell and
-Dash to Panel releases, then enables application, panel, and
-popup/menu blur.
+Dash to Panel releases, then enables application and popup/menu
+blur. Panel blur is disabled.
 Applications use the corresponding Default pipeline in light and dark
-modes; the panel uses Liquid Glass. Popups use the corresponding Dock
-pipeline and dialog backdrops use Backdrop. Window opacity stays at 255.
+modes; Liquid Glass remains selected for the panel. Popups use the
+corresponding Dock pipeline and dialog backdrops use Backdrop.
+Window opacity stays at 255; fullscreen application blur is disabled.
 Existing application exclusions
 are preserved. Dynamic opacity is disabled so blur remains active
 while an application is focused. GTK window corners and the
@@ -25,7 +26,7 @@ common controls, titles, menus, and sidebars. Apps can override these
 fonts, and GTK cannot distinguish every control from content; code
 and other monospace widgets keep their monospace font.
 
-The GTK stylesheet sets the accent to `#3EB489`, including common
+The GTK stylesheet sets the accent to `#95DBC1`, including common
 buttons, switches, checks, selections, and progress indicators.
 Apps and themes can hard-code other colors, and this does not change
 the GNOME Shell accent; GNOME's system setting accepts preset colors
@@ -45,8 +46,9 @@ If a preset was deleted, restore it from a backup before rerunning;
 existing custom pipelines are not overwritten.
 
 Dash to Panel's Style page and its option dialogs are restored to
-the saved settings, including 40% panel background opacity with
-dynamic opacity enabled. Other preference pages, including
+the saved settings, including 0% panel background opacity with
+dynamic opacity enabled and 20% focused-window highlight opacity.
+Other preference pages, including
 monitor-specific layout, are left unchanged.
 
 Log out and back in if GNOME has not loaded the new extension,
