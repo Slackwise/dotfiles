@@ -15,6 +15,22 @@ application blur use a 5px radius; maximized and tiled windows
 keep their square GTK edges. Blur my Shell also squares maximized
 windows; its handling of tiled windows can differ by version.
 
+The installer provides Roboto, Roboto Condensed, Roboto Mono, Roboto
+Slab, Roboto Serif, and Roboto Flex, including their available weights
+and styles. It uses distribution packages where available and obtains
+missing styles from the official Google Fonts repository. GNOME's
+interface font is set to Roboto Condensed without changing its size;
+the GTK stylesheet uses Roboto for content and Roboto Condensed for
+common controls, titles, menus, and sidebars. Apps can override these
+fonts, and GTK cannot distinguish every control from content; code
+and other monospace widgets keep their monospace font.
+
+The GTK stylesheet sets the accent to `#3EB489`, including common
+buttons, switches, checks, selections, and progress indicators.
+Apps and themes can hard-code other colors, and this does not change
+the GNOME Shell accent; GNOME's system setting accepts preset colors
+rather than arbitrary hex values.
+
 The installer uses nbb and Node.js built-in modules only; no
 Perl, Python, or shell interpreter is required. Node.js and nbb
 must already be installed (install nbb with `npm install -g nbb`).

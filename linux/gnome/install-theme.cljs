@@ -11,6 +11,32 @@
 (def dash-schema "org.gnome.shell.extensions.dash-to-panel")
 (def css (.join path (.dirname path (.realpathSync fs *file*)) "gtk.css"))
 
+(def font-revision "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9")
+(def nine-weights [0 40 50 80 100 180 200 205 210])
+(def roboto-families
+  [{:name "Roboto" :ubuntu "fonts-roboto" :cachyos "ttf-roboto"
+    :weights nine-weights :license "ofl/roboto/OFL.txt"
+    :files [{:name "Roboto-VF.ttf" :source "ofl/roboto/Roboto[wdth,wght].ttf" :slants [0]}
+            {:name "Roboto-Italic-VF.ttf" :source "ofl/roboto/Roboto-Italic[wdth,wght].ttf" :slants [100]}]}
+   {:name "Roboto Condensed" :ubuntu "fonts-roboto" :cachyos "ttf-roboto"
+    :weights nine-weights :license "ofl/robotocondensed/OFL.txt"
+    :files [{:name "RobotoCondensed-VF.ttf" :source "ofl/robotocondensed/RobotoCondensed[wght].ttf" :slants [0]}
+            {:name "RobotoCondensed-Italic-VF.ttf" :source "ofl/robotocondensed/RobotoCondensed-Italic[wght].ttf" :slants [100]}]}
+   {:name "Roboto Mono" :ubuntu "fonts-roboto-mono" :cachyos "ttf-roboto-mono"
+    :weights [0 40 50 80 100 180 200] :license "ofl/robotomono/OFL.txt"
+    :files [{:name "RobotoMono-VF.ttf" :source "ofl/robotomono/RobotoMono[wght].ttf" :slants [0]}
+            {:name "RobotoMono-Italic-VF.ttf" :source "ofl/robotomono/RobotoMono-Italic[wght].ttf" :slants [100]}]}
+   {:name "Roboto Slab" :ubuntu "fonts-roboto-slab" :cachyos "ttf-roboto-slab"
+    :weights nine-weights :license "apache/robotoslab/LICENSE.txt"
+    :files [{:name "RobotoSlab-VF.ttf" :source "apache/robotoslab/RobotoSlab[wght].ttf" :slants [0]}]}
+   {:name "Roboto Serif" :ubuntu "fonts-roboto-serif" :cachyos "ttf-roboto-serif"
+    :weights nine-weights :license "ofl/robotoserif/OFL.txt"
+    :files [{:name "RobotoSerif-VF.ttf" :source "ofl/robotoserif/RobotoSerif[GRAD,opsz,wdth,wght].ttf" :slants [0]}
+            {:name "RobotoSerif-Italic-VF.ttf" :source "ofl/robotoserif/RobotoSerif-Italic[GRAD,opsz,wdth,wght].ttf" :slants [100]}]}
+   {:name "Roboto Flex" :ubuntu "fonts-roboto-flex" :cachyos "ttf-roboto-flex"
+    :weights (conj nine-weights 215) :license "ofl/robotoflex/OFL.txt"
+    :files [{:name "RobotoFlex-VF.ttf" :source "ofl/robotoflex/RobotoFlex[GRAD,opsz,slnt,wdth,wght].ttf" :slants [0 100]}]}])
+
 (def dash-style-settings
   [["global-border-radius" "0"]
    ["appicon-margin" "8"]
@@ -96,7 +122,7 @@
                  (.spawnSync child-process command (clj->js args) #js {:stdio "inherit"})))
 
 (defn capture-result [command args]
-  (.spawnSync child-process command (clj->js args) #js {:encoding "utf8"}))
+  (.spawnSync child-process command (clj->js args) #js {:encoding "utf8" :maxBuffer 10485760}))
 
 (defn capture! [command args]
   (str/replace (.-stdout (check-result! command args (capture-result command args))) #"\n+$" ""))
@@ -184,6 +210,7 @@
                                            (capture! "flatpak" ["list" "--app" "--columns=application"])))))
         tools [["curl" "curl"] ["unzip" "unzip"]
                ["gnome-shell" "gnome-shell"] ["gnome-extensions" "gnome-shell"]
+               ["fc-list" "fontconfig"] ["fc-scan" "fontconfig"] ["fc-cache" "fontconfig"]
                ["gsettings" glib-package] ["glib-compile-schemas" glib-package]]
         packages (vec (distinct
                        (concat (when-not manager-installed? [manager-package])
@@ -202,6 +229,128 @@
           (run! "sudo" (into ["-A" "apt-get" "install" "-y"] packages)))
         (run! "sudo" (into ["-A" "pacman" "-S" "--needed" "--noconfirm"] packages)))
       (success! "Required packages installed."))))
+
+(defn font-coverage [family output]
+  (set
+   (keep (fn [line]
+           (let [[name weight slant] (str/split line #"\|")]
+             (when (and (= name family)
+                        (re-matches #"[0-9]+" (or weight ""))
+                        (re-matches #"[0-9]+" (or slant "")))
+               [(js/parseInt weight 10) (js/parseInt slant 10)])))
+         (str/split-lines output))))
+
+(def font-format "%{family[0]}|%{weight}|%{slant}\n")
+
+(defn missing-font-files [{:keys [name weights files]}]
+  (let [coverage (font-coverage name (capture! "fc-list" [name (str "--format=" font-format)]))]
+    (filterv (fn [{:keys [slants]}]
+               (some (fn [slant]
+                       (some #(not (contains? coverage [% slant])) weights))
+                     slants))
+             files)))
+
+(defn installed-ubuntu-package? [package]
+  (let [result (capture-result "dpkg-query" ["-W" "-f=${Status}" package])]
+    (when (or (.-error result) (not (#{0 1} (.-status result))))
+      (check-result! "dpkg-query" ["-W" package] result))
+    (= "install ok installed" (.-stdout result))))
+
+(defn install-font-packages! [distribution]
+  (let [missing (filterv #(seq (missing-font-files %)) roboto-families)]
+    (when (seq missing)
+      (let [ubuntu? (= distribution "ubuntu")
+            catalog (set (str/split-lines
+                          (if ubuntu?
+                            (capture! "apt-cache" ["pkgnames" "fonts-roboto"])
+                            (capture! "pacman" ["-Slq"]))))
+            installed (when-not ubuntu? (set (str/split-lines (capture! "pacman" ["-Qq"]))))
+            packages (->> missing
+                          (map #(get % (if ubuntu? :ubuntu :cachyos)))
+                          distinct
+                          (filter #(contains? catalog %))
+                          (remove #(if ubuntu? (installed-ubuntu-package? %) (contains? installed %)))
+                          vec)]
+        (when (seq packages)
+          (info! (str "Installing available Roboto font packages: " (str/join " " packages)
+                      " (sudo may request authentication)."))
+          (if ubuntu?
+            (do
+              (run! "sudo" ["-A" "apt-get" "update"])
+              (run! "sudo" (into ["-A" "apt-get" "install" "-y"] packages)))
+            (run! "sudo" (into ["-A" "pacman" "-S" "--needed" "--noconfirm"] packages)))
+          (success! "Available Roboto font packages installed."))))))
+
+(defn google-font-url [source]
+  (str "https://raw.githubusercontent.com/google/fonts/" font-revision "/"
+       (str/join "/" (map js/encodeURIComponent (str/split source #"/")))))
+
+(defn download-google-file! [temp directory source filename]
+  (let [target (.join path directory filename)
+        staged (.join path temp filename)]
+    (if (stat target)
+      target
+      (do
+        (run! "curl" ["--fail" "--silent" "--show-error" "--location" "--globoff"
+                      "--proto" "=https" "--proto-redir" "=https"
+                      (google-font-url source) "-o" staged])
+        staged))))
+
+(defn install-google-fonts! [home]
+  (let [missing (keep (fn [family]
+                        (let [files (missing-font-files family)]
+                          (when (seq files) [family files])))
+                      roboto-families)]
+    (when (seq missing)
+      (let [data-home (or (not-empty (.-XDG_DATA_HOME (.-env js/process)))
+                          (.join path home ".local" "share"))
+            directory (.join path data-home "fonts" "google-roboto")
+            temp (.mkdtempSync fs (.join path (.tmpdir os) "google-roboto-"))]
+        (try
+          (.mkdirSync fs directory #js {:recursive true})
+          (doseq [[{:keys [name weights license]} files] missing]
+            (info! (str "Installing missing " name " styles from Google Fonts."))
+            (let [license-name (str (str/replace name #"\s+" "-") "-LICENSE.txt")
+                  license-file (download-google-file! temp directory license license-name)]
+              (when-not (seq (str/trim (read-file license-file)))
+                (fail! (str "The license for " name " is empty.")))
+              (when-not (= license-file (.join path directory license-name))
+                (.copyFileSync fs license-file (.join path directory license-name)
+                               (.-COPYFILE_EXCL (.-constants fs)))))
+            (doseq [{filename :name :keys [source slants]} files]
+              (let [font-file (download-google-file! temp directory source filename)
+                    result (capture! "fc-scan" [(str "--format=" font-format) font-file])
+                    coverage (font-coverage name result)]
+                (when (some (fn [slant]
+                              (some #(not (contains? coverage [% slant])) weights))
+                            slants)
+                  (fail! (str "Downloaded font " filename " has unexpected family or style coverage.")))
+                (when-not (= font-file (.join path directory filename))
+                  (.copyFileSync fs font-file (.join path directory filename)
+                                 (.-COPYFILE_EXCL (.-constants fs)))))))
+          (run! "fc-cache" ["-f" directory])
+          (finally
+            (.rmSync fs temp #js {:recursive true :force true})))))))
+
+(defn configure-fonts! [home distribution]
+  (info! "Checking Roboto, Condensed, Mono, Slab, Serif, and Flex font styles.")
+  (install-font-packages! distribution)
+  (install-google-fonts! home)
+  (doseq [{:keys [name] :as family} roboto-families]
+    (when-let [files (seq (missing-font-files family))]
+      (fail! (str "Fontconfig cannot find all " name " styles: "
+                  (str/join ", " (map :name files)) "."))))
+  (success! "All requested Roboto families and styles are available.")
+  (let [current (capture! "gsettings" ["get" "org.gnome.desktop.interface" "font-name"])
+        [_ raw] (or (re-matches #"'((?:[^'\\]|\\.)*)'" current)
+                    (re-matches #"\"((?:[^\"\\]|\\.)*)\"" current))
+        description (when raw (unescape-string raw))
+        [_ size] (when description (re-find #"(?:^|\s)([0-9]+(?:\.[0-9]+)?(?:px)?)$" description))]
+    (when-not size
+      (fail! (str "Cannot preserve the size of the GNOME interface font: " current ".")))
+    (info! (str "Setting the GNOME interface font to Roboto Condensed, retaining size " size "."))
+    (set-setting! "org.gnome.desktop.interface" "font-name" (str "'Roboto Condensed " size "'"))
+    (success! "GNOME interface font saved.")))
 
 (defn download-extension! [{:keys [uuid name]} shell-version data-home]
   (info! (str "Fetching " name " for GNOME " shell-version " from extensions.gnome.org."))
@@ -402,6 +551,7 @@
           (fail! "Supported distributions: Ubuntu and CachyOS."))
         (info! "Checking the distribution and required tools.")
         (install-packages! distribution)
+        (configure-fonts! home distribution)
         (configure-blur! (install-extension! home blur-extension))
         (configure-dash! (install-extension! home dash-extension))
         (link-css! home)

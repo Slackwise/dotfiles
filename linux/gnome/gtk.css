@@ -1,3 +1,76 @@
+@define-color accent_color #3eb489;
+@define-color accent_bg_color #3eb489;
+@define-color accent_fg_color #000000;
+@define-color theme_selected_bg_color #3eb489;
+@define-color theme_selected_fg_color #000000;
+@define-color theme_unfocused_selected_bg_color #3eb489;
+@define-color theme_unfocused_selected_fg_color #000000;
+
+/* Some GTK themes hard-code accent colors instead of using named colors. */
+button.suggested-action:not(.flat):not(:disabled),
+switch:checked:not(:disabled),
+check:checked:not(:disabled),
+check:indeterminate:not(:disabled),
+radio:checked:not(:disabled),
+radio:indeterminate:not(:disabled) {
+  color: @accent_fg_color;
+  background-color: @accent_bg_color;
+  background-image: none;
+  border-color: @accent_bg_color;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+
+button.suggested-action:not(.flat):not(:disabled):hover,
+switch:checked:not(:disabled):hover,
+check:checked:not(:disabled):hover,
+check:indeterminate:not(:disabled):hover,
+radio:checked:not(:disabled):hover,
+radio:indeterminate:not(:disabled):hover {
+  background-color: mix(@accent_bg_color, white, 0.12);
+}
+
+button.suggested-action:not(.flat):not(:disabled):active,
+switch:checked:not(:disabled):active,
+check:checked:not(:disabled):active,
+check:indeterminate:not(:disabled):active,
+radio:checked:not(:disabled):active,
+radio:indeterminate:not(:disabled):active {
+  background-color: mix(@accent_bg_color, black, 0.10);
+}
+
+progressbar progress,
+scale highlight {
+  background-color: @accent_bg_color;
+  background-image: none;
+}
+
+selection {
+  color: @accent_fg_color;
+  background-color: @accent_bg_color;
+}
+
+window {
+  font-family: "Roboto";
+}
+
+headerbar,
+.titlebar,
+.title,
+.heading,
+button,
+popover,
+menu,
+menuitem,
+tab,
+.sidebar-pane,
+.sidebar,
+.navigation-sidebar,
+placessidebar,
+stacksidebar {
+  font-family: "Roboto Condensed";
+}
+
 /* The window underneath the chrome must not paint an opaque background. */
 window.background.csd,
 window.background.csd > decoration {
