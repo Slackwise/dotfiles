@@ -5,9 +5,10 @@ desktop terminal on Ubuntu or CachyOS (not with sudo). It installs
 Extension Manager if missing and compatible Blur my Shell and
 Dash to Panel releases, then enables application, panel, and
 popup/menu blur.
-Applications and the panel use Liquid Glass in light and dark modes;
-popups use the corresponding Dock pipeline and dialog backdrops use
-Backdrop. Window opacity stays at 255. Existing application exclusions
+Applications use the corresponding Default pipeline in light and dark
+modes; the panel uses Liquid Glass. Popups use the corresponding Dock
+pipeline and dialog backdrops use Backdrop. Window opacity stays at 255.
+Existing application exclusions
 are preserved. Dynamic opacity is disabled so blur remains active
 while an application is focused. GTK window corners and the
 application blur use a 5px radius; maximized and tiled windows
@@ -43,13 +44,13 @@ Frosted glass chrome
 -------------------
 The CSS removes the opaque window background underneath the
 titlebar. In libadwaita split views, the sidebar and its toolbar
-are 55% opaque; the content pane and its toolbar are 75% opaque.
-Single-pane libadwaita toolbars also use the 75% content tint;
-other headerbars use the 55% theme-matched tint.
+are 70% opaque; the content pane and its toolbar are 80% opaque.
+Single-pane libadwaita toolbars also use the 80% content tint;
+other headerbars use the 70% theme-matched tint.
 Preference cards and their input rows remain opaque. It
 handles libadwaita toolbar and sidebar containers, as used in
-Files and Settings, without stacking multiple tints. Menus use
-a 90% opaque tint for readability over application content.
+Files and Settings, without stacking multiple tints. GTK menus
+are opaque for readability over application content.
 
 Inspired by Aura Glass's single-material layering, this keeps
 your current theme's light/dark palette. GTK client-side window
@@ -67,7 +68,7 @@ desktop behind those transparent surfaces. Do not lower window
 opacity, which would also fade text, icons, and controls.
 Use a textured wallpaper or place another window behind the
 titlebar to see the effect; a uniform background will look flat.
-The 75% page tint is a starting point, not a contrast
+The 80% page tint is a starting point, not a contrast
 guarantee: busy or unusually bright backgrounds, dimmed text, and
 accessibility settings can still reduce readability. Increase it
 toward 1.0 in `gtk.css` if needed. Apps with their own opaque

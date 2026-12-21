@@ -275,6 +275,7 @@
                       ["applications" "blur-menus"]
                       ["panel" "blur"] ["popup" "blur"]
                       ["applications" "pipeline"] ["applications" "pipeline-light"] ["applications" "pipeline-dark"]
+                      ["applications" "pipeline-auto-mode"]
                       ["panel" "pipeline"] ["panel" "pipeline-light"] ["panel" "pipeline-dark"]
                       ["popup" "pipeline"] ["popup" "pipeline-light"] ["popup" "pipeline-dark"]
                       ["popup" "pipeline-auto-mode"] ["popup" "pipeline-dialog-backdrop"]]]
@@ -287,17 +288,24 @@
     (when (or (.-error result) (not= 0 (.-status result)))
       (when (seq (.-stderr result)) (js/console.error (.-stderr result)))
       (fail! "This Blur my Shell release does not support pipelines; upgrade it to use Liquid Glass."))
-    (doseq [[name pipeline] [["Liquid Glass" "pipeline_liquid_glass"]
+    (doseq [[name pipeline] [["Default" "pipeline_default"]
+                             ["Default (Light mode)" "pipeline_default_light"]
+                             ["Liquid Glass" "pipeline_liquid_glass"]
                              ["Dock" "pipeline_dock"]
                              ["Dock (Light mode)" "pipeline_dock_light"]
                              ["Backdrop" "pipeline_backdrop"]]]
       (when-not (has-pipeline? (.-stdout result) pipeline)
         (fail! (str "The " name " pipeline is unavailable. Upgrade Blur my Shell or restore "
                     "the preset from a backup, then rerun this script.")))))
-  (info! "Selecting Liquid Glass for applications and panel in light and dark modes.")
-  (doseq [component ["applications" "panel"]
-          key ["pipeline" "pipeline-light" "pipeline-dark"]]
-    (set-setting! (str schema "." component) key "'pipeline_liquid_glass'"))
+  (info! "Selecting Default application blur in light and dark modes.")
+  (doseq [[key value] [["pipeline" "'pipeline_default'"]
+                       ["pipeline-light" "'pipeline_default_light'"]
+                       ["pipeline-dark" "'pipeline_default'"]
+                       ["pipeline-auto-mode" "true"]]]
+    (set-setting! (str schema ".applications") key value))
+  (info! "Selecting Liquid Glass for the panel in light and dark modes.")
+  (doseq [key ["pipeline" "pipeline-light" "pipeline-dark"]]
+    (set-setting! (str schema ".panel") key "'pipeline_liquid_glass'"))
   (info! "Selecting Dock for popups in light/dark mode and Backdrop behind dialogs.")
   (doseq [[key value] [["pipeline" "'pipeline_dock'"]
                        ["pipeline-light" "'pipeline_dock_light'"]
