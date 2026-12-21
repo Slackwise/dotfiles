@@ -2,10 +2,12 @@ GNOME transparency
 ==================
 From this directory, run `nbb install-theme.cljs` in a GNOME
 desktop terminal on Ubuntu or CachyOS (not with sudo). It installs
-Extension Manager if missing and a compatible Blur my Shell
-release, then enables application, panel, and popup/menu blur
-with the existing Liquid Glass pipeline in both light and dark modes.
-Window opacity stays at 255. Existing application exclusions
+Extension Manager if missing and compatible Blur my Shell and
+Dash to Panel releases, then enables application, panel, and
+popup/menu blur.
+Applications and the panel use Liquid Glass in light and dark modes;
+popups use the corresponding Dock pipeline and dialog backdrops use
+Backdrop. Window opacity stays at 255. Existing application exclusions
 are preserved. Dynamic opacity is disabled so blur remains active
 while an application is focused. GTK window corners and the
 application blur use a 5px radius; maximized and tiled windows
@@ -21,10 +23,14 @@ The script links [gtk.css](gtk.css) into both
 backing up replaced files/links without overwriting older backups.
 Rerunning preserves correct links and skips installed packages
 and compatible extensions. Older GNOME/extension releases without
-popup blur or the Liquid Glass pipeline are rejected with an
-explanation. If the preset was deleted, restore it in Blur my Shell
-from a backup before rerunning; existing custom pipelines are not
-overwritten.
+popup blur or the required pipelines are rejected with an explanation.
+If a preset was deleted, restore it from a backup before rerunning;
+existing custom pipelines are not overwritten.
+
+Dash to Panel's Style page and its option dialogs are restored to
+the saved settings, including 40% panel background opacity with
+dynamic opacity enabled. Other preference pages, including
+monitor-specific layout, are left unchanged.
 
 Log out and back in if GNOME has not loaded the new extension,
 and fully quit/reopen GTK apps to reload CSS. Already-open windows

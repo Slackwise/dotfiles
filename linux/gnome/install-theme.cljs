@@ -5,9 +5,70 @@
             ["node:os" :as os]
             ["node:path" :as path]))
 
-(def uuid "blur-my-shell@aunetx")
+(def blur-extension {:uuid "blur-my-shell@aunetx" :name "Blur my Shell"})
+(def dash-extension {:uuid "dash-to-panel@jderose9.github.com" :name "Dash to Panel"})
 (def schema "org.gnome.shell.extensions.blur-my-shell")
+(def dash-schema "org.gnome.shell.extensions.dash-to-panel")
 (def css (.join path (.dirname path (.realpathSync fs *file*)) "gtk.css"))
+
+(def dash-style-settings
+  [["global-border-radius" "0"]
+   ["appicon-margin" "8"]
+   ["appicon-padding" "4"]
+   ["appicon-style" "'NORMAL'"]
+   ["animate-appicon-hover" "false"]
+   ["animate-appicon-hover-animation-type" "'SIMPLE'"]
+   ["animate-appicon-hover-animation-duration" "{'SIMPLE': uint32 160, 'RIPPLE': 130, 'PLANK': 100}"]
+   ["animate-appicon-hover-animation-rotation" "{'SIMPLE': 0, 'RIPPLE': 10, 'PLANK': 0}"]
+   ["animate-appicon-hover-animation-travel" "{'SIMPLE': 0.29999999999999999, 'RIPPLE': 0.40000000000000002, 'PLANK': 0.0}"]
+   ["animate-appicon-hover-animation-zoom" "{'SIMPLE': 1.0, 'RIPPLE': 1.25, 'PLANK': 2.0}"]
+   ["animate-appicon-hover-animation-convexity" "{'RIPPLE': 2.0, 'PLANK': 1.0, 'SIMPLE': 0.0}"]
+   ["animate-appicon-hover-animation-extent" "{'RIPPLE': 4, 'PLANK': 4, 'SIMPLE': 1}"]
+   ["highlight-appicon-hover" "true"]
+   ["highlight-appicon-hover-background-color" "'rgba(238, 238, 236, 0.1)'"]
+   ["highlight-appicon-pressed-background-color" "'rgba(238, 238, 236, 0.18)'"]
+   ["highlight-appicon-hover-border-radius" "0"]
+   ["dot-position" "'BOTTOM'"]
+   ["dot-style-focused" "'SEGMENTED'"]
+   ["dot-style-unfocused" "'SEGMENTED'"]
+   ["dot-size" "3"]
+   ["dot-color-dominant" "false"]
+   ["dot-color-override" "false"]
+   ["dot-color-unfocused-different" "false"]
+   ["dot-color-1" "'#5294e2'"]
+   ["dot-color-2" "'#5294e2'"]
+   ["dot-color-3" "'#5294e2'"]
+   ["dot-color-4" "'#5294e2'"]
+   ["dot-color-unfocused-1" "'#5294e2'"]
+   ["dot-color-unfocused-2" "'#5294e2'"]
+   ["dot-color-unfocused-3" "'#5294e2'"]
+   ["dot-color-unfocused-4" "'#5294e2'"]
+   ["focus-highlight" "true"]
+   ["focus-highlight-color" "'#EEEEEE'"]
+   ["focus-highlight-opacity" "25"]
+   ["focus-highlight-dominant" "false"]
+   ["panel-side-margins" "0"]
+   ["panel-top-bottom-margins" "0"]
+   ["panel-side-padding" "0"]
+   ["panel-top-bottom-padding" "0"]
+   ["trans-use-custom-bg" "false"]
+   ["trans-bg-color" "'#000'"]
+   ["trans-use-custom-opacity" "true"]
+   ["trans-panel-opacity" "0.40000000000000002"]
+   ["trans-use-dynamic-opacity" "true"]
+   ["trans-dynamic-behavior" "'MAXIMIZED_WINDOWS'"]
+   ["trans-dynamic-distance" "20"]
+   ["trans-dynamic-anim-target" "0.80000000000000004"]
+   ["trans-dynamic-anim-time" "300"]
+   ["trans-use-custom-gradient" "false"]
+   ["trans-gradient-top-color" "'#000'"]
+   ["trans-gradient-top-opacity" "0.0"]
+   ["trans-gradient-bottom-color" "'#000'"]
+   ["trans-gradient-bottom-opacity" "0.20000000000000001"]
+   ["trans-use-border" "false"]
+   ["trans-border-use-custom-color" "false"]
+   ["trans-border-custom-color" "'rgba(200,200,200,0.2)'"]
+   ["trans-border-width" "1"]])
 
 (defn log! [color label message]
   (let [output (str "\u001b[" color "m[" label "]\u001b[0m " message)]
@@ -101,7 +162,7 @@
 (defn format-extensions [extensions]
   (js/JSON.stringify (clj->js extensions)))
 
-(defn has-liquid-glass? [pipelines]
+(defn has-pipeline? [pipelines pipeline]
   (let [tokens (re-seq #"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|[{}]"
                        (str/replace pipelines #"^@a\{sa\{sv\}\}\s*" ""))]
     (loop [remaining tokens depth 0]
@@ -109,7 +170,7 @@
         (cond
           (= token "{") (recur (next remaining) (inc depth))
           (= token "}") (recur (next remaining) (dec depth))
-          (and (= depth 1) (#{"'pipeline_liquid_glass'" "\"pipeline_liquid_glass\""} token)) true
+          (and (= depth 1) (#{(str "'" pipeline "'") (str "\"" pipeline "\"")} token)) true
           :else (recur (next remaining) depth))))))
 
 (defn install-packages! [distribution]
@@ -142,11 +203,11 @@
         (run! "sudo" (into ["-A" "pacman" "-S" "--needed" "--noconfirm"] packages)))
       (success! "Required packages installed."))))
 
-(defn download-extension! [shell-version data-home]
-  (info! (str "Fetching Blur my Shell for GNOME " shell-version " from extensions.gnome.org."))
-  (let [temp (.mkdtempSync fs (.join path (.tmpdir os) "blur-my-shell-"))
+(defn download-extension! [{:keys [uuid name]} shell-version data-home]
+  (info! (str "Fetching " name " for GNOME " shell-version " from extensions.gnome.org."))
+  (let [temp (.mkdtempSync fs (.join path (.tmpdir os) "gnome-extension-"))
         metadata-file (.join path temp "info.json")
-        archive (.join path temp "blur-my-shell.zip")
+        archive (.join path temp "extension.zip")
         curl ["--fail" "--silent" "--show-error" "--location"
               "--proto" "=https" "--proto-redir" "=https"]]
     (try
@@ -163,12 +224,12 @@
                                      uuid ".shell-extension.zip?version_tag=" version-tag)
                                 "-o" archive])))
       (run! "gnome-extensions" ["install" "--force" archive])
-      (success! "Blur my Shell installed.")
+      (success! (str name " installed."))
       (.join path data-home "gnome-shell" "extensions" uuid)
       (finally
         (.rmSync fs temp #js {:recursive true :force true})))))
 
-(defn install-extension! [home]
+(defn install-extension! [home {:keys [uuid name] :as extension}]
   (let [version-output (capture! "gnome-shell" ["--version"])
         [_ major minor] (re-find #"([0-9]+)\.([0-9]+)" version-output)]
     (when-not major
@@ -189,21 +250,24 @@
                             (fail! "Invalid installed extension metadata."))
                           (and (= uuid (get metadata "uuid")) (some #{shell-version} versions))))]
       (if compatible?
-        (do (success! (str "Blur my Shell is already installed for GNOME " shell-version ".")) installed)
+        (do (success! (str name " is already installed for GNOME " shell-version ".")) installed)
         (do
           (when installed
-            (warn! (str "Installed Blur my Shell does not match GNOME " shell-version
+            (warn! (str "Installed " name " does not match GNOME " shell-version
                         "; fetching a compatible release.")))
-          (download-extension! shell-version data-home))))))
+          (download-extension! extension shell-version data-home))))))
 
-(defn configure-blur! [extension-dir]
-  (info! "Loading Blur my Shell's settings schema.")
+(defn load-schema! [extension-dir name]
+  (info! (str "Loading " name "'s settings schema."))
   (let [schema-dir (.join path extension-dir "schemas")]
     (when-not (.existsSync fs schema-dir)
       (fail! (str "Extension schemas are missing from " extension-dir ".")))
     (when-not (.existsSync fs (.join path schema-dir "gschemas.compiled"))
       (run! "glib-compile-schemas" [schema-dir]))
-    (aset (.-env js/process) "GSETTINGS_SCHEMA_DIR" schema-dir))
+    (aset (.-env js/process) "GSETTINGS_SCHEMA_DIR" schema-dir)))
+
+(defn configure-blur! [extension-dir]
+  (load-schema! extension-dir "Blur my Shell")
   (doseq [[child key] [["applications" "blur"] ["applications" "enable-all"]
                       ["applications" "opacity"] ["applications" "dynamic-opacity"]
                       ["applications" "corner-radius"] ["applications" "corner-when-maximized"]
@@ -212,7 +276,8 @@
                       ["panel" "blur"] ["popup" "blur"]
                       ["applications" "pipeline"] ["applications" "pipeline-light"] ["applications" "pipeline-dark"]
                       ["panel" "pipeline"] ["panel" "pipeline-light"] ["panel" "pipeline-dark"]
-                      ["popup" "pipeline"] ["popup" "pipeline-light"] ["popup" "pipeline-dark"]]]
+                      ["popup" "pipeline"] ["popup" "pipeline-light"] ["popup" "pipeline-dark"]
+                      ["popup" "pipeline-auto-mode"] ["popup" "pipeline-dialog-backdrop"]]]
     (let [result (capture-result "gsettings" ["get" (str schema "." child) key])]
       (when (or (.-error result) (not= 0 (.-status result)))
         (when (seq (.-stderr result)) (js/console.error (.-stderr result)))
@@ -222,13 +287,24 @@
     (when (or (.-error result) (not= 0 (.-status result)))
       (when (seq (.-stderr result)) (js/console.error (.-stderr result)))
       (fail! "This Blur my Shell release does not support pipelines; upgrade it to use Liquid Glass."))
-    (when-not (has-liquid-glass? (.-stdout result))
-      (fail! (str "The Liquid Glass pipeline is unavailable. Upgrade Blur my Shell or restore "
-                  "the Liquid Glass preset from a backup, then rerun this script."))))
-  (info! "Selecting Liquid Glass for applications, panel, and popups in light and dark modes.")
-  (doseq [component ["applications" "panel" "popup"]
+    (doseq [[name pipeline] [["Liquid Glass" "pipeline_liquid_glass"]
+                             ["Dock" "pipeline_dock"]
+                             ["Dock (Light mode)" "pipeline_dock_light"]
+                             ["Backdrop" "pipeline_backdrop"]]]
+      (when-not (has-pipeline? (.-stdout result) pipeline)
+        (fail! (str "The " name " pipeline is unavailable. Upgrade Blur my Shell or restore "
+                    "the preset from a backup, then rerun this script.")))))
+  (info! "Selecting Liquid Glass for applications and panel in light and dark modes.")
+  (doseq [component ["applications" "panel"]
           key ["pipeline" "pipeline-light" "pipeline-dark"]]
     (set-setting! (str schema "." component) key "'pipeline_liquid_glass'"))
+  (info! "Selecting Dock for popups in light/dark mode and Backdrop behind dialogs.")
+  (doseq [[key value] [["pipeline" "'pipeline_dock'"]
+                       ["pipeline-light" "'pipeline_dock_light'"]
+                       ["pipeline-dark" "'pipeline_dock'"]
+                       ["pipeline-dialog-backdrop" "'pipeline_backdrop'"]
+                       ["pipeline-auto-mode" "true"]]]
+    (set-setting! (str schema ".popup") key value))
   (info! "Enabling Applications blur for all applications (existing exclusions are preserved).")
   (set-setting! (str schema ".applications") "blur" "true")
   (set-setting! (str schema ".applications") "enable-all" "true")
@@ -245,6 +321,19 @@
   (set-setting! (str schema ".popup") "blur" "true")
   (set-setting! (str schema ".applications") "blur-menus" "true")
   (success! "Blur settings saved."))
+
+(defn configure-dash! [extension-dir]
+  (load-schema! extension-dir "Dash to Panel")
+  (doseq [[key _] dash-style-settings]
+    (let [result (capture-result "gsettings" ["get" dash-schema key])]
+      (when (or (.-error result) (not= 0 (.-status result)))
+        (when (seq (.-stderr result)) (js/console.error (.-stderr result)))
+        (fail! (str "This Dash to Panel release lacks the Style setting " key
+                    ". Upgrade GNOME/Dash to Panel to apply the saved style.")))))
+  (info! "Applying the saved Dash to Panel Style settings; other preference pages are preserved.")
+  (doseq [[key value] dash-style-settings]
+    (set-setting! dash-schema key value))
+  (success! "Dash to Panel Style settings saved."))
 
 (defn link-css! [home]
   (info! (str "Linking GTK 3 and GTK 4 CSS to " css "."))
@@ -267,8 +356,8 @@
           (.symlinkSync fs css target)
           (success! (str "Linked " target ".")))))))
 
-(defn enable-extension! []
-  (info! "Enabling Blur my Shell.")
+(defn enable-extension! [{:keys [uuid name]}]
+  (info! (str "Enabling " name "."))
   (let [enabled (parse-extensions (capture! "gsettings" ["get" "org.gnome.shell" "enabled-extensions"]))
         expected (if (some #{uuid} enabled) enabled (conj enabled uuid))]
     (when-not (= enabled expected)
@@ -281,8 +370,8 @@
   (if (some #{uuid} (str/split-lines (capture! "gnome-extensions" ["list"])))
     (do
       (run! "gnome-extensions" ["enable" uuid])
-      (success! "Blur my Shell enabled in the current session."))
-    (warn! "GNOME has not loaded the new extension yet. Log out and back in to activate it.")))
+      (success! (str name " enabled in the current session.")))
+    (warn! (str "GNOME has not loaded " name " yet. Log out and back in to activate it."))))
 
 (defn -main [& args]
   (cond
@@ -305,9 +394,11 @@
           (fail! "Supported distributions: Ubuntu and CachyOS."))
         (info! "Checking the distribution and required tools.")
         (install-packages! distribution)
-        (configure-blur! (install-extension! home))
+        (configure-blur! (install-extension! home blur-extension))
+        (configure-dash! (install-extension! home dash-extension))
         (link-css! home)
-        (enable-extension!)
+        (doseq [extension [blur-extension dash-extension]]
+          (enable-extension! extension))
         (success! "Theme configuration saved. Fully quit/reopen GTK applications to load the CSS.")
         (warn! "Opening another window in an existing app process does not reload CSS. Some custom/sandboxed apps need app-specific overrides.")))))
 
