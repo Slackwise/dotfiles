@@ -1,0 +1,18 @@
+{
+  "discord": {
+    "module": "slackwise/packages/discord.scm",
+    "url": "https://dl.discordapp.net/apps/linux/{version}/discord-{version}.deb",
+    "latest": {
+      "redirect": "https://discord.com/api/download/stable?platform=linux&format=deb",
+      "version_regex": "discord-([0-9.]+)\\.deb"
+    }
+  },
+  "vscode": {
+    "module": "slackwise/packages/vscode.scm",
+    "url": "https://update.code.visualstudio.com/{version}/linux-deb-x64/stable",
+    "latest": {
+      "json": "https://update.code.visualstudio.com/api/update/linux-deb-x64/stable/latest",
+      "version_key": "productVersion"
+    }
+  }
+}

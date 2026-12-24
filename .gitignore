@@ -8,4 +8,4 @@
 node_modules/
 
 # Larger sub-repo I don't want to clone everywhere:
-scripts/
+scripts/!linux/guix-packages/scripts/
