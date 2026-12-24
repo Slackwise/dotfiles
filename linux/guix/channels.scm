@@ -1,6 +1,10 @@
 ;; Install with: cp channels.scm ~/.config/guix/channels.scm && guix pull
 ;; (also used by `guix time-machine -C channels.scm -- ...`).
 (cons* (channel
+        (name 'slackwise)
+        (url "https://github.com/Slackwise/slackwise-guix-channel")
+        (branch "dev"))
+       (channel
         (name 'nonguix)
         (url "https://gitlab.com/nonguix/nonguix")
         (introduction
