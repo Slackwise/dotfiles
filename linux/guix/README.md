@@ -35,4 +35,10 @@ For this personal dotfiles configuration, use:
 The launcher builds a Guix System WSL2 image using a disposable Ubuntu builder.
 See `wsl/README.md` for importing the image.
 
+In VS Code, run **Guix WSL: Build and start test** to build the Guix 1.5.0
+release image and import it as `GuixTest`. The build and import tasks are also
+available separately. They do not overwrite an existing image, distribution,
+or install directory. The image is stored at `%TEMP%\guix-wsl2-x86_64.tar.gz`;
+the distribution uses `%LOCALAPPDATA%\WSL\GuixTest`. Run `passwd` after login.
+
 Notes: untested. NVIDIA Blackwell requires the open kernel modules (enabled). `fragwise` expects partition labels `root`, `EFI`, `swap` and must build its own kernel/tuned packages (`-march=native`).

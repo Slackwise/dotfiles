@@ -46,6 +46,38 @@
 			"args": [
 				"${workspaceFolder}${/}1password${/}install-op-cli.cljs"
 			]
+		},
+		{
+			"label": "Guix WSL: Build test image",
+			"type": "process",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-File",
+				"${workspaceFolder}${/}linux${/}guix${/}wsl${/}build.ps1",
+				"-ReleaseVersion",
+				"1.5.0",
+				"-ImageOutput",
+				"${env:TEMP}${/}guix-wsl2-x86_64.tar.gz"
+			]
+		},
+		{
+			"label": "Guix WSL: Import and start test image",
+			"type": "process",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-File",
+				"${workspaceFolder}${/}linux${/}guix${/}import-wsl-test.ps1"
+			]
+		},
+		{
+			"label": "Guix WSL: Build and start test",
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"Guix WSL: Build test image",
+				"Guix WSL: Import and start test image"
+			]
 		}
 	]
 }
