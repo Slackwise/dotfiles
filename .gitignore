@@ -8,4 +8,7 @@
 node_modules/
 
 # Larger sub-repo I don't want to clone everywhere:
-scripts/!linux/guix-packages/scripts/
+scripts/
+
+# Standalone Guix channel repository:
+linux/guix/channel/

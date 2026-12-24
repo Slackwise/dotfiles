@@ -43,7 +43,7 @@
               (tune-package gamemode) (tune-package mangohud)
               vulkan-tools libva-utils
               ;; Proprietary apps: Chrome from nonguix, the rest are our own
-              ;; repackaged .debs (linux/guix-packages/scripts/deb2guix.py).
+              ;; repackaged .debs (linux/guix/channel/scripts/deb2guix.py).
               google-chrome-stable
               discord
               vscode)

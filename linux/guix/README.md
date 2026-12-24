@@ -5,10 +5,11 @@
 - `netwise.guix.scm` – headless server.
 - `fragwise.guix.scm` – GNOME/Wayland gaming desktop (Core Ultra 285K, RTX 5080).
 
-Packages and tools live in `../guix-packages` (until moved to their own repo), so add both load paths:
+The standalone Slackwise package channel is cloned at `channel/`. Add both
+load paths:
 
 ```sh
-sudo guix system -L linux/guix -L linux/guix-packages reconfigure linux/guix/fragwise.guix.scm
+sudo guix system -L linux/guix -L linux/guix/channel reconfigure linux/guix/fragwise.guix.scm
 ```
 
 First time, authorize nonguix substitutes:
