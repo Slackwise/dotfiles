@@ -41,4 +41,19 @@ available separately. They do not overwrite an existing image, distribution,
 or install directory. The image is stored at `%TEMP%\guix-wsl2-x86_64.tar.gz`;
 the distribution uses `%LOCALAPPDATA%\WSL\GuixTest`. Run `passwd` after login.
 
+For a persistent installation, run **Guix WSL: Build and install production**
+and choose the stock release (`guest`) or the personal configuration
+(`slackwise`). Stock uses Guix 1.5.0; personal builds from the rolling channels
+in `channels.scm`, including the Slackwise `dev` branch, and may take longer.
+The task requires the `experiment/local-releases` branch of the `wsl/` clone
+until those builder changes are merged. Stock builds also require Git for
+Windows; the task includes its standard installation directory in `PATH`.
+
+The images are stored separately as `%TEMP%\guix-wsl2-production-stock.tar.gz`
+and `%TEMP%\guix-wsl2-production-personal.tar.gz`. The stock build also writes
+a `.build.json` manifest next to its image. The task installs as `Guix` under
+`%LOCALAPPDATA%\WSL\Guix`, refuses to overwrite existing images, manifests,
+distributions, or install directories, and does not change the default WSL
+distribution. Run `passwd` after login.
+
 Notes: untested. NVIDIA Blackwell requires the open kernel modules (enabled). `fragwise` expects partition labels `root`, `EFI`, `swap` and must build its own kernel/tuned packages (`-march=native`).

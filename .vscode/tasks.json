@@ -78,6 +78,37 @@
 				"Guix WSL: Build test image",
 				"Guix WSL: Import and start test image"
 			]
+		},
+		{
+			"label": "Guix WSL: Build and install production",
+			"type": "process",
+			"command": "pwsh",
+			"options": {
+				"env": {
+					"PATH": "${env:PATH};${env:ProgramFiles}${/}Git${/}cmd"
+				}
+			},
+			"args": [
+				"-NoProfile",
+				"-File",
+				"${workspaceFolder}${/}linux${/}guix${/}import-wsl.ps1",
+				"-DistributionName",
+				"Guix",
+				"-Configuration",
+				"${input:guixProductionConfiguration}"
+			]
+		}
+	],
+	"inputs": [
+		{
+			"id": "guixProductionConfiguration",
+			"type": "pickString",
+			"description": "Select the production Guix WSL system",
+			"options": [
+				{ "label": "Stock Guix 1.5.0 (guest user)", "value": "Stock" },
+				{ "label": "Personal configuration (slackwise user)", "value": "Personal" }
+			],
+			"default": "Stock"
 		}
 	]
 }
