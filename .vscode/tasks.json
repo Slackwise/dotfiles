@@ -50,7 +50,7 @@
 		{
 			"label": "Guix WSL: Build test image",
 			"type": "process",
-			"command": "pwsh",
+			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
 			"args": [
 				"-NoProfile",
 				"-File",
@@ -64,7 +64,7 @@
 		{
 			"label": "Guix WSL: Import and start test image",
 			"type": "process",
-			"command": "pwsh",
+			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
 			"args": [
 				"-NoProfile",
 				"-File",
@@ -82,7 +82,7 @@
 		{
 			"label": "Guix WSL: Build and install production",
 			"type": "process",
-			"command": "pwsh",
+			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
 			"options": {
 				"env": {
 					"PATH": "${env:PATH};${env:ProgramFiles}${/}Git${/}cmd"
@@ -96,6 +96,20 @@
 				"Guix",
 				"-Configuration",
 				"${input:guixProductionConfiguration}"
+			]
+		},
+		{
+			"label": "Guix WSL: Build and install VM experiment",
+			"type": "process",
+			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
+			"args": [
+				"-NoProfile",
+				"-File",
+				"${workspaceFolder}${/}linux${/}guix${/}import-wsl.ps1",
+				"-DistributionName",
+				"GuixVM",
+				"-Configuration",
+				"VmStock"
 			]
 		}
 	],
