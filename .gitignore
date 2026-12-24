@@ -12,3 +12,6 @@ scripts/
 
 # Standalone Guix channel repository:
 linux/guix/channel/
+
+# Standalone public Guix WSL2 repository:
+linux/guix/wsl/

@@ -1,12 +1,11 @@
 # Personal Guix machine configs
 
-- `channels.scm` – nonguix channel (`~/.config/guix/channels.scm`, then `guix pull`).
+- `channels.scm` – Slackwise and Nonguix channels for personal Guix builds.
 - `slackwise/system/core.scm` – shared base: locale, `slackwise` user, Vim as `EDITOR`.
 - `netwise.guix.scm` – headless server.
 - `fragwise.guix.scm` – GNOME/Wayland gaming desktop (Core Ultra 285K, RTX 5080).
-- `wsl-manifest.scm` – packages for a Guix user profile in WSL2.
-- `setup-wsl.sh` – configure systemd and install/initialize Guix in WSL.
-- `../../windows/setup-guix-wsl.ps1` – Windows launcher for WSL setup.
+- `wsl-system.scm` – personal Guix System WSL2 operating-system declaration.
+- `wsl/` – standalone public `guix-wsl2` setup repository for WSL2.
 
 The standalone Slackwise package channel is cloned at `channel/`. Add both
 load paths:
@@ -24,11 +23,16 @@ First time, authorize nonguix substitutes:
 From Windows 11 PowerShell:
 
 ```powershell
-.\windows\setup-guix-wsl.ps1 -Distro Ubuntu
+.\linux\guix\wsl\build.ps1
 ```
 
-The launcher enables WSL systemd, restarts WSL, installs Guix when absent,
-copies `channels.scm`, runs `guix pull`, and creates
-`~/.guix-extra-profiles/wsl/wsl`.
+For this personal dotfiles configuration, use:
+
+```powershell
+.\linux\guix\setup-wsl.ps1
+```
+
+The launcher builds a Guix System WSL2 image using a disposable Ubuntu builder.
+See `wsl/README.md` for importing the image.
 
 Notes: untested. NVIDIA Blackwell requires the open kernel modules (enabled). `fragwise` expects partition labels `root`, `EFI`, `swap` and must build its own kernel/tuned packages (`-march=native`).
