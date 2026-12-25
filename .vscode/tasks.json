@@ -70,14 +70,29 @@
 			"label": "Guix WSL: Install",
 			"type": "process",
 			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
+			"options": {
+				"env": {
+					"PATH": "${env:PATH};${env:ProgramFiles}${/}Git${/}cmd"
+				}
+			},
 			"args": [
 				"-NoProfile",
 				"-File",
-				"${workspaceFolder}${/}linux${/}guix${/}wsl${/}install.ps1",
+				"${workspaceFolder}${/}linux${/}guix${/}install-wsl.ps1",
 				"-ImagePath",
 				"${env:TEMP}${/}guix-wsl2-x86_64.tar.gz",
 				"-DistributionName",
 				"${input:guixInstallName}"
+			]
+		},
+		{
+			"label": "Guix WSL: Clean",
+			"type": "process",
+			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
+			"args": [
+				"-NoProfile",
+				"-File",
+				"${workspaceFolder}${/}linux${/}guix${/}clean-wsl.ps1"
 			]
 		},
 		{

@@ -39,11 +39,23 @@ The VS Code tasks are:
 
 1. **Guix WSL: Build** creates a Guix 1.5.0 image that starts as `root` at
    `%TEMP%\guix-wsl2-x86_64.tar.gz`, with a build manifest beside it. It
-   refuses to overwrite an existing image or manifest.
-2. **Guix WSL: Install** imports that image under the name you enter (default
-   `Guix`). It refuses to overwrite an existing distribution or install
-   directory and leaves the default WSL distribution unchanged.
-3. **Guix WSL: Release** publishes that same image using the 1Password item
+   refuses to overwrite an existing image or manifest. The build imports a
+   uniquely named temporary Ubuntu distribution and retains it, its downloaded
+   archive, and a build log for inspection. It prints the builder name and
+   directory and stops the distribution after the build.
+2. **Guix WSL: Install** imports that local image under the name you enter
+   (default `Guix`). If it is missing, choose whether to build it, download and
+   checksum-verify the latest GitHub release, or cancel. An existing image is
+   used as-is, even if it is older than the release. The task refuses to
+   overwrite an existing distribution or install directory and leaves the
+   default WSL distribution unchanged. The checksum detects corruption, not
+   independent authenticity.
+3. **Guix WSL: Clean** previews known local images and build manifests, plus
+   retained finished builders, their logs, and recognized temporary test
+   distributions. It requires typing `CLEAN`. Other recent temporary directories
+   (under 24 hours old), running unfinished distributions, normal installations,
+   links, and directories with unexpected contents are skipped.
+4. **Guix WSL: Release** publishes the task's local image using the 1Password item
    `Guix WSL2 Release API Token`. The release step requires Git, GitHub CLI,
    1Password CLI, and a clean source revision already pushed to `origin/main`.
    Set `OP_ACCOUNT` if the item is available in more than one 1Password account.
