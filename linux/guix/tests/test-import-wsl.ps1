@@ -7,12 +7,10 @@ $mockRepo = Join-Path $temp "mock-repo"
 $mockWslDir = Join-Path $mockRepo "wsl"
 $productionScript = Join-Path $mockRepo "import-wsl.ps1"
 $stockBuilder = Join-Path $mockWslDir "build.ps1"
-$vmBuilder = Join-Path $mockWslDir "build-vm.ps1"
 $personalBuilder = Join-Path $mockRepo "setup-wsl.ps1"
 $productionImage = Join-Path $temp "production.tar.gz"
 $stockImage = Join-Path $temp "guix-wsl2-production-stock.tar.gz"
 $personalImage = Join-Path $temp "guix-wsl2-production-personal.tar.gz"
-$vmImage = Join-Path $temp "guix-wsl2-production-vm.tar.gz"
 $defaultInstallRoot = Join-Path $temp "WSL"
 $defaultInstall = Join-Path $defaultInstallRoot "Guix"
 $previousTemp = $env:TEMP
@@ -113,12 +111,6 @@ if ($global:mockBuildMode -eq "Success") { [IO.File]::WriteAllText($ImageOutput,
 '@ | Set-Content -LiteralPath $stockBuilder
     @'
 param([string]$ImageOutput)
-$global:mockBuildCalls.Add("VmStock|$ImageOutput")
-if ($global:mockBuildMode -eq "Fail") { throw "Mock build failed" }
-if ($global:mockBuildMode -eq "Success") { [IO.File]::WriteAllText($ImageOutput, "vm") }
-'@ | Set-Content -LiteralPath $vmBuilder
-    @'
-param([string]$ImageOutput)
 $global:mockBuildCalls.Add("Personal|$ImageOutput")
 if ($global:mockBuildMode -eq "Fail") { throw "Mock build failed" }
 if ($global:mockBuildMode -eq "Success") { [IO.File]::WriteAllText($ImageOutput, "personal") }
@@ -128,13 +120,12 @@ if ($global:mockBuildMode -eq "Success") { [IO.File]::WriteAllText($ImageOutput,
     $global:mockStartExitCode = 0
     $env:TEMP = $temp
     $env:LOCALAPPDATA = $temp
-    foreach ($configuration in @("Stock", "Personal", "VmStock")) {
+    foreach ($configuration in @("Stock", "Personal")) {
         $global:mockWslCalls.Clear()
         $global:mockBuildCalls.Clear()
         $selectedImage = switch ($configuration) {
             "Stock" { $stockImage }
             "Personal" { $personalImage }
-            "VmStock" { $vmImage }
         }
         & $productionScript -Configuration $configuration -DistributionName Guix
         $expectedBuild = if ($configuration -eq "Stock") { "Stock|1.5.0|$selectedImage" } else { "$configuration|$selectedImage" }
@@ -156,12 +147,6 @@ if ($global:mockBuildMode -eq "Success") { [IO.File]::WriteAllText($ImageOutput,
     Assert-Fails { & $productionScript -Configuration Stock -ImagePath $productionImage -DistributionName Guix -InstallPath $install } "distribution already exists"
     if ($global:mockBuildCalls.Count -ne 0 -or $global:mockWslCalls.Count -ne 1) {
         throw "Existing distribution was not rejected before building."
-    }
-    $global:mockWslCalls.Clear()
-    $global:mockDistributions = @("G`0u`0i`0x`0V`0M`0")
-    Assert-Fails { & $productionScript -Configuration VmStock -ImagePath $productionImage -DistributionName GuixVM -InstallPath $install } "distribution already exists"
-    if ($global:mockBuildCalls.Count -ne 0 -or $global:mockWslCalls.Count -ne 1) {
-        throw "Existing VM distribution was not rejected before building."
     }
 
     $global:mockDistributions = @("Ubuntu-24.04")
@@ -202,9 +187,7 @@ finally {
     if (Test-Path -LiteralPath $productionImage) { Remove-Item -LiteralPath $productionImage }
     if (Test-Path -LiteralPath $stockImage) { Remove-Item -LiteralPath $stockImage }
     if (Test-Path -LiteralPath $personalImage) { Remove-Item -LiteralPath $personalImage }
-    if (Test-Path -LiteralPath $vmImage) { Remove-Item -LiteralPath $vmImage }
     if (Test-Path -LiteralPath $stockBuilder) { Remove-Item -LiteralPath $stockBuilder }
-    if (Test-Path -LiteralPath $vmBuilder) { Remove-Item -LiteralPath $vmBuilder }
     if (Test-Path -LiteralPath $personalBuilder) { Remove-Item -LiteralPath $personalBuilder }
     if (Test-Path -LiteralPath $productionScript) { Remove-Item -LiteralPath $productionScript }
     if (Test-Path -LiteralPath $mockWslDir) { Remove-Item -LiteralPath $mockWslDir }

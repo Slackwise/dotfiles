@@ -2,7 +2,7 @@ param(
     [string]$ImagePath = "",
     [string]$DistributionName = "GuixTest",
     [string]$InstallPath = "",
-    [ValidateSet("Existing", "Stock", "Personal", "VmStock")]
+    [ValidateSet("Existing", "Stock", "Personal")]
     [string]$Configuration = "Existing"
 )
 
@@ -18,7 +18,6 @@ if (-not $ImagePath) {
     $imageName = switch ($Configuration) {
         "Stock" { "guix-wsl2-production-stock.tar.gz" }
         "Personal" { "guix-wsl2-production-personal.tar.gz" }
-        "VmStock" { "guix-wsl2-production-vm.tar.gz" }
         "Existing" { "guix-wsl2-x86_64.tar.gz" }
     }
     $ImagePath = Join-Path $env:TEMP $imageName
@@ -53,9 +52,6 @@ switch ($Configuration) {
     }
     "Personal" {
         & (Join-Path $PSScriptRoot "setup-wsl.ps1") -ImageOutput $ImagePath
-    }
-    "VmStock" {
-        & (Join-Path $PSScriptRoot "wsl\build-vm.ps1") -ImageOutput $ImagePath
     }
 }
 if (-not (Test-Path -LiteralPath $ImagePath -PathType Leaf)) {

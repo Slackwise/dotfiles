@@ -35,37 +35,21 @@ For this personal dotfiles configuration, use:
 The launcher builds a Guix System WSL2 image using a disposable Ubuntu builder.
 See `wsl/README.md` for importing the image.
 
-In VS Code, run **Guix WSL: Build and start test** to build the Guix 1.5.0
-release image and import it as `GuixTest`. The build and import tasks are also
-available separately. They do not overwrite an existing image, distribution,
-or install directory. The image is stored at `%TEMP%\guix-wsl2-x86_64.tar.gz`;
-the distribution uses `%LOCALAPPDATA%\WSL\GuixTest`. The VS Code tasks use
-the Microsoft Store PowerShell executable at `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`.
-Run `passwd` after login.
+The VS Code tasks are:
 
-For a persistent installation, run **Guix WSL: Build and install production**
-and choose the stock release (`guest`) or the personal configuration
-(`slackwise`). Stock uses Guix 1.5.0; personal builds from the rolling channels
-in `channels.scm`, including the Slackwise `dev` branch, and may take longer.
-The task requires the `experiment/local-releases` branch of the `wsl/` clone
-until those builder changes are merged. Stock builds also require Git for
-Windows; the task includes its standard installation directory in `PATH`.
+1. **Guix WSL: Build** creates the stock Guix 1.5.0 image at
+   `%TEMP%\guix-wsl2-x86_64.tar.gz`, with a build manifest beside it. It
+   refuses to overwrite an existing image or manifest.
+2. **Guix WSL: Install** imports that image under the name you enter (default
+   `Guix`). It refuses to overwrite an existing distribution or install
+   directory and leaves the default WSL distribution unchanged.
+3. **Guix WSL: Release** publishes that same image using the 1Password item
+   `Guix WSL2 Release API Token`. The release step requires Git, GitHub CLI,
+   1Password CLI, and a clean source revision already pushed to `origin/main`.
+   Set `OP_ACCOUNT` if the item is available in more than one 1Password account.
 
-The images are stored separately as `%TEMP%\guix-wsl2-production-stock.tar.gz`
-and `%TEMP%\guix-wsl2-production-personal.tar.gz`. The stock build also writes
-a `.build.json` manifest next to its image. The task installs as `Guix` under
-`%LOCALAPPDATA%\WSL\Guix`, refuses to overwrite existing images, manifests,
-distributions, or install directories, and does not change the default WSL
-distribution. Run `passwd` after login.
-
-For the separate experimental path, run **Guix WSL: Build and install VM
-experiment**. It downloads and verifies the official Guix 1.5.0 VM image,
-uses its Guix store to build a fresh stock headless WSL image, and installs it
-as `GuixVM` under `%LOCALAPPDATA%\WSL\GuixVM`. It does not import the VM's
-desktop system or retain all of its desktop packages. The image is saved as
-`%TEMP%\guix-wsl2-production-vm.tar.gz`. Existing images, distributions and
-install directories are not overwritten, and the WSL default is unchanged.
-This experiment requires significant temporary disk space and network access;
-see `wsl/BUILD.md` for details.
+The tasks use the Microsoft Store PowerShell executable at
+`%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`. Run `passwd` after login.
+The personal configuration remains available through `setup-wsl.ps1`.
 
 Notes: untested. NVIDIA Blackwell requires the open kernel modules (enabled). `fragwise` expects partition labels `root`, `EFI`, `swap` and must build its own kernel/tuned packages (`-march=native`).

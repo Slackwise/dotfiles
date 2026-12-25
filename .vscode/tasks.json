@@ -48,9 +48,14 @@
 			]
 		},
 		{
-			"label": "Guix WSL: Build test image",
+			"label": "Guix WSL: Build",
 			"type": "process",
 			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
+			"options": {
+				"env": {
+					"PATH": "${env:PATH};${env:ProgramFiles}${/}Git${/}cmd"
+				}
+			},
 			"args": [
 				"-NoProfile",
 				"-File",
@@ -62,25 +67,21 @@
 			]
 		},
 		{
-			"label": "Guix WSL: Import and start test image",
+			"label": "Guix WSL: Install",
 			"type": "process",
 			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
 			"args": [
 				"-NoProfile",
 				"-File",
-				"${workspaceFolder}${/}linux${/}guix${/}import-wsl-test.ps1"
+				"${workspaceFolder}${/}linux${/}guix${/}wsl${/}install.ps1",
+				"-ImagePath",
+				"${env:TEMP}${/}guix-wsl2-x86_64.tar.gz",
+				"-DistributionName",
+				"${input:guixInstallName}"
 			]
 		},
 		{
-			"label": "Guix WSL: Build and start test",
-			"dependsOrder": "sequence",
-			"dependsOn": [
-				"Guix WSL: Build test image",
-				"Guix WSL: Import and start test image"
-			]
-		},
-		{
-			"label": "Guix WSL: Build and install production",
+			"label": "Guix WSL: Release",
 			"type": "process",
 			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
 			"options": {
@@ -91,38 +92,18 @@
 			"args": [
 				"-NoProfile",
 				"-File",
-				"${workspaceFolder}${/}linux${/}guix${/}import-wsl.ps1",
-				"-DistributionName",
-				"Guix",
-				"-Configuration",
-				"${input:guixProductionConfiguration}"
-			]
-		},
-		{
-			"label": "Guix WSL: Build and install VM experiment",
-			"type": "process",
-			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
-			"args": [
-				"-NoProfile",
-				"-File",
-				"${workspaceFolder}${/}linux${/}guix${/}import-wsl.ps1",
-				"-DistributionName",
-				"GuixVM",
-				"-Configuration",
-				"VmStock"
+				"${workspaceFolder}${/}linux${/}guix${/}release-wsl.ps1",
+				"-ImagePath",
+				"${env:TEMP}${/}guix-wsl2-x86_64.tar.gz"
 			]
 		}
 	],
 	"inputs": [
 		{
-			"id": "guixProductionConfiguration",
-			"type": "pickString",
-			"description": "Select the production Guix WSL system",
-			"options": [
-				{ "label": "Stock Guix 1.5.0 (guest user)", "value": "Stock" },
-				{ "label": "Personal configuration (slackwise user)", "value": "Personal" }
-			],
-			"default": "Stock"
+			"id": "guixInstallName",
+			"type": "promptString",
+			"description": "Name for the new Guix WSL distribution",
+			"default": "Guix"
 		}
 	]
 }
