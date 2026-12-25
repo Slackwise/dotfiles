@@ -35,7 +35,12 @@ For this personal dotfiles configuration, use:
 The launcher builds a Guix System WSL2 image using a disposable Ubuntu builder.
 See `wsl/README.md` for importing the image.
 
-The VS Code tasks are:
+The VS Code tasks call the scripts in `wsl/`, which also provides the same
+tasks when opened as a standalone repository. The dotfiles cleanup wrapper
+includes personal image paths, and its release wrapper obtains the 1Password
+token before invoking the repository publisher.
+
+The tasks are:
 
 1. **Guix WSL: Build** creates a Guix 1.5.0 image that starts as `root` at
    `%TEMP%\guix-wsl2-x86_64.tar.gz`, with a build manifest beside it. It

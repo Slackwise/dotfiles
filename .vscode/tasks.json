@@ -78,7 +78,7 @@
 			"args": [
 				"-NoProfile",
 				"-File",
-				"${workspaceFolder}${/}linux${/}guix${/}install-wsl.ps1",
+				"${workspaceFolder}${/}linux${/}guix${/}wsl${/}install-wsl.ps1",
 				"-ImagePath",
 				"${env:TEMP}${/}guix-wsl2-x86_64.tar.gz",
 				"-DistributionName",
