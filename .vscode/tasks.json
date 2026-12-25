@@ -19,24 +19,43 @@
 			"label": "Dotfiles: Bootstrap",
 			"type": "process",
 			"command": "bash",
+			"windows": {
+				"command": "${env:ProgramFiles}${/}Git${/}bin${/}bash.exe"
+			},
 			"args": [
-				"${workspaceFolder}${/}bootstrap.sh"
+				"bootstrap.sh"
+			]
+		},
+		{
+			"label": "Dotfiles: Dashboard",
+			"type": "process",
+			"command": "nbb",
+			"args": [
+				"--classpath",
+				"${workspaceFolder}",
+				"${workspaceFolder}${/}dashboard${/}main.cljs"
 			]
 		},
 		{
 			"label": "Bash: Install bashrc",
 			"type": "process",
 			"command": "bash",
+			"windows": {
+				"command": "${env:ProgramFiles}${/}Git${/}bin${/}bash.exe"
+			},
 			"args": [
-				"${workspaceFolder}${/}bash${/}bashrc-install.sh"
+				"bash/bashrc-install.sh"
 			]
 		},
 		{
 			"label": "Git: Install configuration",
 			"type": "process",
 			"command": "bash",
+			"windows": {
+				"command": "${env:ProgramFiles}${/}Git${/}bin${/}bash.exe"
+			},
 			"args": [
-				"${workspaceFolder}${/}git${/}git-config.sh"
+				"git/git-config.sh"
 			]
 		},
 		{

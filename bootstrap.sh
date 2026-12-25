@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Idempotent setup script for this dotfiles repo.
 # Detects Windows / macOS / Linux (Ubuntu, Arch, CachyOS, Gentoo, Guix) and installs
-# the tools needed to use these dotfiles, then wires up bashrc and git config.
+# the tools needed to use these dotfiles, wires up bashrc and git config,
+# then launches the nbb dashboard directly from this repo.
 set -uo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -203,15 +204,6 @@ if [[ "${USER:-${USERNAME:-}}" == "slackwise" ]]; then
       warn "git not found; cannot clone scripts repo."
     fi
   fi
-
-  if [[ -f "$scripts_dir/git-scripts-install.pl" ]]; then
-    if command_exists perl; then
-      log "Running scripts/git-scripts-install.pl..."
-      perl "$scripts_dir/git-scripts-install.pl"
-    else
-      warn "perl not found; cannot run git-scripts-install.pl."
-    fi
-  fi
 fi
 
 # ADD windows/bin TO USER PATH (Windows only) ---------------------------------
@@ -265,4 +257,29 @@ if [[ "$detected_os" == "Windows" ]]; then
   fi
 fi
 
-log "Setup complete! Your dotfiles are 100% ready to go."
+# LAUNCH DASHBOARD ------------------------------------------------------------
+if ! command_exists nbb; then
+  warn "nbb is not on PATH; cannot launch the dashboard. Start a new terminal after installing Node.js and nbb, then rerun bootstrap.sh."
+  exit 1
+fi
+
+if ! command_exists npm; then
+  warn "npm is not on PATH; cannot check the dashboard's local dependencies."
+  exit 1
+fi
+
+if ! (cd "$dotfiles_dir/dashboard" && npm ls --omit=dev --depth=0 >/dev/null 2>&1); then
+  log "Installing the dashboard's local npm dependencies..."
+  if ! (cd "$dotfiles_dir/dashboard" && npm ci --no-audit --no-fund); then
+    warn "Could not install the dashboard's local npm dependencies."
+    exit 1
+  fi
+fi
+
+log "Bootstrap setup steps finished. Launching the dashboard..."
+nbb --classpath "$dotfiles_dir" "$dotfiles_dir/dashboard/main.cljs"
+dashboard_status=$?
+if [[ "$dashboard_status" -ne 0 ]]; then
+  warn "Dashboard exited with status $dashboard_status. Launch bootstrap.sh from an interactive terminal."
+fi
+exit "$dashboard_status"
