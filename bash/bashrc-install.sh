@@ -30,7 +30,9 @@ symlink_bashrc() {
 }
 
 create_bash_profile() {
-  if [[ -f "$bash_profile" ]] && grep -Fq "$profile_contents" "$bash_profile"; then
+  if [[ -f "$bash_profile" ]] &&
+     { grep -Fq "$profile_contents" "$bash_profile" ||
+       grep -Fxq 'test -f ~/.bashrc && . ~/.bashrc' "$bash_profile"; }; then
     echo "~/.bash_profile already sources ~/.bashrc."
     return
   fi

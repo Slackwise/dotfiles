@@ -1,6 +1,12 @@
 #!/bin/sh
 # vim: fdm=marker
 
+# A backed-up .bashrc can source this file again.
+if [[ ${dotfiles_bashrc_loading:-} == true ]]; then
+  return 0
+fi
+dotfiles_bashrc_loading=true
+
 #set -euo pipefail # For actual scripts, refuse failure!
 
 # use [[ over test or [ commands. Rationale: https://google.github.io/styleguide/shell.xml?showone=Test,_%5B_and_%5B%5B#Test,_%5B_and_%5B%5B
@@ -355,3 +361,4 @@ bind 'set colored-stats on'
 export Sw_BASHRC_READ=true # To know that my personal bashrc was read fully!
 debug "Finished bashrc processing."
 unset -f debug
+unset dotfiles_bashrc_loading
