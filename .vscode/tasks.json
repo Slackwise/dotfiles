@@ -86,6 +86,22 @@
 			]
 		},
 		{
+			"label": "Guix WSL: Build custom dotfiles",
+			"type": "process",
+			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
+			"args": [
+				"-NoProfile",
+				"-File",
+				"${workspaceFolder}${/}linux${/}guix${/}wsl${/}build.ps1",
+				"-ChannelsFile",
+				"${workspaceFolder}${/}linux${/}guix${/}channels.scm",
+				"-SystemFile",
+				"${workspaceFolder}${/}linux${/}guix${/}wsl-system.scm",
+				"-ImageOutput",
+				"${workspaceFolder}${/}guix-slackwise-wsl2.tar.gz"
+			]
+		},
+		{
 			"label": "Guix WSL: Install",
 			"type": "process",
 			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
@@ -111,11 +127,17 @@
 			"args": [
 				"-NoProfile",
 				"-File",
-				"${workspaceFolder}${/}linux${/}guix${/}clean-wsl.ps1"
+				"${workspaceFolder}${/}linux${/}guix${/}wsl${/}clean-extra-wsl.ps1",
+				"-WorkspaceRoot",
+				"${workspaceFolder}",
+				"-ExtraDirectory",
+				"${workspaceFolder}${/}linux${/}guix",
+				"-ExtraImageName",
+				"guix-slackwise-wsl2.tar.gz"
 			]
 		},
 		{
-			"label": "Guix WSL: Release",
+			"label": "Guix WSL: Publish",
 			"type": "process",
 			"command": "${env:LOCALAPPDATA}${/}Microsoft${/}WindowsApps${/}pwsh.exe",
 			"options": {
@@ -126,7 +148,7 @@
 			"args": [
 				"-NoProfile",
 				"-File",
-				"${workspaceFolder}${/}linux${/}guix${/}release-wsl.ps1",
+				"${workspaceFolder}${/}linux${/}guix${/}wsl${/}release-wsl.ps1",
 				"-ImagePath",
 				"${env:TEMP}${/}guix-wsl2-x86_64.tar.gz"
 			]
