@@ -5,7 +5,7 @@
 - `netwise.guix.scm` – headless server.
 - `fragwise.guix.scm` – GNOME/Wayland gaming desktop (Core Ultra 285K, RTX 5080).
 - `wsl-system.scm` – personal Guix System WSL2 operating-system declaration.
-- `wsl/` – standalone public `guix-wsl2` setup repository for WSL2.
+- `wsl/` – standalone public `guix-wsl` setup repository for WSL2.
 
 The standalone Slackwise package channel is cloned at `channel/`. Add both
 load paths:
@@ -42,7 +42,7 @@ token before invoking the repository publisher.
 
 The tasks are:
 
-1. **Guix WSL: Build** creates a Guix 1.5.0 image that starts as `root` at
+1. **Guix WSL: Build** creates a Guix 1.5.0 image that starts as `guest` at
    `%TEMP%\guix-wsl2-x86_64.tar.gz`, with a build manifest beside it. It
    refuses to overwrite an existing image or manifest. The build imports a
    uniquely named temporary Ubuntu distribution and retains it, its downloaded
@@ -66,7 +66,14 @@ The tasks are:
    Set `OP_ACCOUNT` if the item is available in more than one 1Password account.
 
 The tasks use the Microsoft Store PowerShell executable at
-`%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`. Run `passwd` after login.
+`%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`. The upstream `guest` account
+has an empty initial password; run `passwd` after login. Use `sudo` for system
+administration, for example:
+
+```sh
+sudo guix system reconfigure --no-bootloader --no-kexec /etc/config.scm
+```
+
 The personal configuration remains available through `setup-wsl.ps1`.
 
 Notes: untested. NVIDIA Blackwell requires the open kernel modules (enabled). `fragwise` expects partition labels `root`, `EFI`, `swap` and must build its own kernel/tuned packages (`-march=native`).
