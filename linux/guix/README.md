@@ -37,7 +37,7 @@ See `wsl/README.md` for importing the image.
 
 The VS Code tasks are:
 
-1. **Guix WSL: Build** creates the stock Guix 1.5.0 image at
+1. **Guix WSL: Build** creates a Guix 1.5.0 image that starts as `root` at
    `%TEMP%\guix-wsl2-x86_64.tar.gz`, with a build manifest beside it. It
    refuses to overwrite an existing image or manifest.
 2. **Guix WSL: Install** imports that image under the name you enter (default
