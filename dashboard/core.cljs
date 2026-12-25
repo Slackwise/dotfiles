@@ -16,12 +16,12 @@
    {:id "fonts/symlink-user-fonts.sh" :title "Link user fonts" :probe :fonts}
    {:id "1password/install-op-cli.cljs" :title "Install 1Password CLI" :probe :op}
    {:id "linux/gnome/install-theme.cljs" :title "Configure GNOME theme"}
-   {:id "linux/guix/setup-wsl.ps1" :title "Build personal Guix WSL image" :probe :personal-image}
-   {:id "linux/guix/wsl/build.ps1" :title "Build stock Guix WSL image" :probe :stock-image}
+   {:id "linux/guix/wsl/build.ps1" :title "Build Guix WSL image" :probe :stock-image}
    {:id "linux/guix/wsl/install-wsl.ps1" :title "Install Guix WSL" :probe :wsl}
-   {:id "linux/guix/import-wsl.ps1" :title "Import / configure Guix WSL" :probe :wsl-test}
-   {:id "linux/guix/clean-wsl.ps1" :title "Clean Guix WSL build artifacts"}
-   {:id "linux/guix/release-wsl.ps1" :title "Publish Guix WSL release"}
+   {:id "linux/guix/wsl/import-wsl.ps1" :title "Import / configure Guix WSL" :probe :wsl-test}
+   {:id "linux/guix/wsl/clean-wsl.ps1" :title "Clean Guix WSL build artifacts"}
+   {:id "linux/guix/wsl/clean-extra-wsl.ps1" :title "Clean additional Guix WSL artifacts"}
+   {:id "linux/guix/wsl/release-wsl.ps1" :title "Publish Guix WSL release with 1Password"}
    {:id "bootstrap.sh" :title "Bootstrap all dotfiles"}])
 
 (def ignored-dirs

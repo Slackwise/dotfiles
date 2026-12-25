@@ -62,13 +62,13 @@
         ids ["bootstrap.sh" "linux/shared.sh" "linux/ubuntu/setup.sh"
              "linux/gentoo/fontconfig_infinality.sh" "linux/gnome/install-theme.cljs"
              "linux/gnome/other.sh" "linux/guix/configure.sh"
-             "linux/guix/setup-wsl.ps1" "linux/guix/wsl/build.ps1"
+             "linux/guix/wsl/import-wsl.ps1" "linux/guix/wsl/build.ps1"
              "linux/guix/wsl/bootstrap-builder.sh"
              "linux/guix/wsl/wsl-boot.sh" "linux/arch/setup.sh"]
         visible (fn [platform] (set (map :id (core/discover dir platform))))]
     (try
       (doseq [id ids] (put! dir id ""))
-      (is (= #{"bootstrap.sh" "linux/guix/setup-wsl.ps1" "linux/guix/wsl/build.ps1"}
+      (is (= #{"bootstrap.sh" "linux/guix/wsl/import-wsl.ps1" "linux/guix/wsl/build.ps1"}
              (visible {:platform "win32"})))
       (is (= #{"bootstrap.sh"} (visible {:platform "darwin"})))
       (is (= #{"bootstrap.sh" "linux/shared.sh" "linux/ubuntu/setup.sh"
@@ -94,7 +94,7 @@
 
 (deftest folder-tree
   (let [entries [{:id "git/git-config.sh" :title "Git"}
-                 {:id "linux/guix/setup-wsl.ps1" :title "Build"}
+                 {:id "linux/guix/wsl/build.ps1" :title "Build"}
                  {:id "linux/guix/wsl/install.ps1" :title "Install"}
                  {:id "bootstrap.sh" :title "Bootstrap"}]
         rows #(core/tree-rows entries %)]
@@ -102,11 +102,11 @@
            (mapv (juxt :kind :path :depth) (rows #{}))))
     (is (= [[:script "bootstrap.sh" 0] [:folder "git" 0]
             [:folder "linux" 0] [:folder "linux/guix" 1]
-            [:script "linux/guix/setup-wsl.ps1" 2] [:folder "linux/guix/wsl" 2]
+            [:folder "linux/guix/wsl" 2] [:script "linux/guix/wsl/build.ps1" 3]
             [:script "linux/guix/wsl/install.ps1" 3]]
            (mapv (juxt :kind :path :depth) (rows #{"linux" "linux/guix" "linux/guix/wsl"}))))
     (is (= 2 (:count (last (rows #{})))))
-    (is (= "Build" (:title (:entry (nth (rows #{"linux" "linux/guix"}) 4)))))
+    (is (= "Build" (:title (:entry (nth (rows #{"linux" "linux/guix" "linux/guix/wsl"}) 5)))))
     (is (= [] (core/tree-rows [] #{})))))
 
 (deftest command-construction
@@ -118,7 +118,7 @@
         (is (= "/bin/bash" (:exe spec)))
         (is (= ["a b" "$HOME"] (subvec (:args spec) 1)))
         (is (= root (:cwd spec)))))
-    (is (:blocked (core/command root runtime {:id "linux/guix/setup-wsl.ps1"} [])))
+    (is (:blocked (core/command root runtime {:id "linux/guix/wsl/build.ps1"} [])))
     (is (:blocked (core/command root (assoc runtime :platform "win32")
                                {:id "linux/ubuntu/setup.sh"} [])))
     (is (:blocked (core/command root (dissoc runtime :bash)

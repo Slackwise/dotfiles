@@ -28,9 +28,9 @@ const tool = windows ? 'tool.bat' : 'tool.sh';
 fs.writeFileSync(path.join(dir, 'tools', tool), windows ? '@exit /b 0\r\n' : 'exit 0\n');
 if (windows) {
   fs.mkdirSync(path.join(dir, 'linux', 'ubuntu'), { recursive: true });
-  fs.mkdirSync(path.join(dir, 'linux', 'guix'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'linux', 'guix', 'wsl'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'linux', 'ubuntu', 'setup.sh'), '');
-  fs.writeFileSync(path.join(dir, 'linux', 'guix', 'setup-wsl.ps1'), '');
+  fs.writeFileSync(path.join(dir, 'linux', 'guix', 'wsl', 'build.ps1'), '');
 }
 
 // Emulate terminal key events without configuring the developer's machine.
@@ -179,8 +179,22 @@ async function run() {
       assert.ok(plain(output.slice(from)).includes('>   [+] guix/'));
       from = output.length;
       key('right');
-      await waitFor('Build personal Guix WSL image', from);
+      await waitFor('[+] wsl/', from);
       assert.doesNotMatch(plain(output.slice(from)), /ubuntu/);
+      from = output.length;
+      key('down');
+      await waitFor('[+] wsl/', from);
+      assert.ok(plain(output.slice(from)).includes('>     [+] wsl/'));
+      from = output.length;
+      key('right');
+      await waitFor('Build Guix WSL image', from);
+      assert.doesNotMatch(plain(output.slice(from)), /ubuntu/);
+      from = output.length;
+      key('left');
+      await waitFor('[+] wsl/', from);
+      from = output.length;
+      key('left');
+      await waitFor('[-] guix/', from);
       from = output.length;
       key('left');
       await waitFor('[+] guix/', from);
